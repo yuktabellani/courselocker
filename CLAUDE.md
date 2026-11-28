@@ -1,7 +1,10 @@
 # CLAUDE.md: FISD 4-Year High School Planner
 
-Static web app (no framework, no build, no dependencies). Open `index.html`, or serve the
-folder with `python3 -m http.server 8765` (configured in `.claude/launch.json` as "planner").
+Static web app (no framework, no build, no dependencies). Users start it with `npm start`
+(Node 23.6+): `server.ts` runs the publik sign-in gate (`publik.ts`, the publik module; keep
+`APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then serves the four
+app files on 127.0.0.1:8765. For development, `python3 -m http.server 8765` still works
+(configured in `.claude/launch.json` as "planner").
 
 ## Architecture
 

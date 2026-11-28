@@ -3,19 +3,20 @@
 A planner for Frisco ISD students to build a 4-year high school plan and see, as they
 add courses, which graduation requirements are met and which are still open.
 
-It's plain HTML/CSS/JavaScript. There's no build step and nothing to install.
+It's plain HTML/CSS/JavaScript with a small Node server. There's no build step and no
+packages to install.
 
 ## Run it
 
-**Option 1 (simplest):** double-click `index.html` to open it in a browser.
-
-**Option 2 (local server):** from this folder, run:
+You need [Node.js](https://nodejs.org) 23.6 or newer. From this folder, run:
 
 ```bash
-python3 -m http.server 8765
+npm start
 ```
 
-Then open http://localhost:8765.
+It first asks you to **Sign in with publik** (a browser page opens; the terminal continues once
+you're signed in). Then it serves the planner at http://localhost:8765 and opens it. Keep the
+terminal open while you use it, and press Ctrl+C to stop.
 
 Plans save automatically in the browser (localStorage). To move a plan to another
 computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan** on the other machine.
@@ -44,6 +45,9 @@ computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan*
 | `app.js` | Requirement engine, rendering, search, course picker, events |
 | `courses.js` | Course catalog (~314 courses), summer list, search keywords |
 | `interests.js` | Interest → recommended pathway data |
+| `server.ts` | Starts the app: Sign in with publik, then serves the planner locally |
+| `publik.ts` | publik module: sign-in gate and usage counting |
+| `publik-app-token.txt` | publik app token (public by design) |
 | `CLAUDE.md` | Notes for an AI coding agent picking up this project |
 | `.claude/launch.json` | Preview-server config for Claude Code |
 
