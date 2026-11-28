@@ -56,10 +56,11 @@ keep serving the old copy.
   requirements (ties favor filling World Language). Results go to the global `R`:
   `reqs, total, E (endorsements), eocs, yearWarn, got/need, bestLang`, and per course
   `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
-- **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the year
-  cards), `renderSummer` and `renderLower`, and refreshes the Course ideas dialog and search
-  dropdown when they're open.
-- **Adding courses**: the quick search (`qSearch`, `renderQuick`), the per-year picker dialog
+- **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the five year
+  columns, the main area), `renderSummer` (collapsible, below) and `renderLower`; tiles, tracker
+  and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
+  (`R.E`) but not shown; there is no quick-search bar (adding is per year via the picker).
+- **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 

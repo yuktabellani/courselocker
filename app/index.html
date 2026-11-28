@@ -39,11 +39,16 @@
   .menu .pop label{font-size:12px;color:var(--muted);padding:6px 10px 2px;display:flex;flex-direction:column;gap:4px}
   .menu .pop select{border:1px solid var(--line);border-radius:7px;padding:5px}
 
-  main{padding:18px 24px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+  main{padding:18px 24px;max-width:1600px;margin:0 auto}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+  .mainplan{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .side{display:flex;flex-direction:column;gap:12px;position:sticky;top:70px;max-height:calc(100vh - 86px);overflow:auto;padding-bottom:4px}
+  @media (max-width:1100px){.layout{grid-template-columns:1fr}.side{position:static;max-height:none}}
 
   /* ---------- summary tiles ---------- */
-  .tiles{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:12px}
-  @media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tiles .tile.main{grid-column:1/-1}
+  @media (max-width:1100px){.tiles{grid-template-columns:2fr 1fr 1fr}.tiles .tile.main{grid-column:auto}}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0}
   .tile .big{font-size:24px;font-weight:750;line-height:1}
   .tile .lbl{font-size:12px;color:var(--muted)}
@@ -58,43 +63,27 @@
   .dots i{width:10px;height:10px;border-radius:50%;background:#dfe3e9}
   .dots i.ok{background:#22a356}
 
-  /* ---------- quick search ---------- */
-  .quick{position:relative;background:#fff;border:2px solid #cfdaf0;border-radius:12px;padding:6px 10px 6px 14px;display:flex;align-items:center;gap:10px}
-  .quick:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px rgba(31,78,156,.1)}
-  .quick .qi{font-size:16px}
-  .quick input[type=search]{flex:1;border:0;outline:0;font-size:15px;padding:8px 0;min-width:0;background:transparent}
-  .qres{position:absolute;left:-2px;right:-2px;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.14);z-index:20;max-height:440px;overflow:auto;padding:6px}
-  .qr{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px}
-  .qr.act,.qr:hover{background:var(--brand2)}
-  .qr .l{min-width:0;cursor:pointer;flex:1}
-  .qr .nm{font-weight:600}
-  .qr .nm mark{background:#fff1b8;border-radius:3px;padding:0 1px}
-  .qr .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;font-size:11.5px;color:var(--muted);align-items:center}
-  .qr .yrs{display:flex;gap:4px;flex:none}
-  .qr .yrs button{font-size:12px;padding:3px 8px;min-width:36px}
-  .qr .yrs button.def{border-color:var(--brand);color:var(--brand);font-weight:650}
-  .qr .yrs button.sun{background:var(--sun);border-color:var(--sunline)}
-  .qr .in{font-size:12px;color:var(--ok);font-weight:600;white-space:nowrap}
-  .qfoot{font-size:11.5px;color:var(--faint);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
-  .qempty{padding:14px;color:var(--muted);font-size:13px}
+  /* ---------- toast ---------- */
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:9px 16px;border-radius:10px;font-size:13.5px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .toast button{margin-left:10px;background:transparent;color:#9cc0ff;border:0;padding:0;font-weight:650}
   .card.flash{animation:flash 1.6s ease}
   @keyframes flash{0%,40%{box-shadow:0 0 0 3px #ffd54d}100%{box-shadow:none}}
 
   /* ---------- section titles ---------- */
-  .sec-h{display:flex;align-items:baseline;gap:10px;margin:2px 2px -6px}
-  .sec-h h2{font-size:15px;margin:0}
+  .sec-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:2px 2px 0}
+  .sec-h h2{font-size:20px;margin:0;color:var(--ink)}
   .sec-h span{font-size:12.5px;color:var(--muted)}
 
   /* ---------- year cards ---------- */
-  .plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
-  @media (max-width:1100px){.plan{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}
+  @media (max-width:1250px) and (min-width:1101px){.plan{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:900px){.plan{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (max-width:700px){.plan{grid-template-columns:1fr}}
-  .ycard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:180px}
+  .ycard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;min-height:calc(100vh - 230px);box-shadow:0 1px 3px rgba(15,23,42,.05)}
+  @media (max-width:1100px){.ycard{min-height:260px}}
   .ycard.ms{background:#fbfbfd;border-style:dashed}
   .yhead{padding:0 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
-  .yhead b{font-size:14.5px;display:block}
+  .yhead b{font-size:17px;display:block;color:var(--brand)}
   .yhead small{color:var(--muted);font-size:12px}
   .yhead .load{font-size:12px;margin-top:2px;color:var(--ok)}
   .yhead .load.warn{color:var(--warn)}
@@ -108,10 +97,11 @@
 
   /* ---------- requirement tracker ---------- */
   .tracker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-  .trk-h{display:flex;gap:10px;align-items:baseline;margin:0 2px 8px}
+  .trk-h{display:flex;flex-direction:column;gap:1px;margin:0 2px 8px}
   .trk-h b{font-size:14px}
   .trk-h span{font-size:12px;color:var(--muted)}
-  .trk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .trk-list{display:flex;flex-direction:column;gap:6px}
+  @media (max-width:1100px){.trk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
   .trk{display:flex;flex-direction:column;gap:4px;text-align:left;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:#fff;min-width:0}
   .trk:hover{border-color:#b9c6dd;background:#fafcff}
   .trk .t1{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
@@ -138,7 +128,10 @@
   .row-health .card{border-left-color:#16a34a}.row-elective .card{border-left-color:#94a3b8}
 
   /* ---------- summer section ---------- */
-  .summer{background:var(--sun);border:1px solid var(--sunline);border-radius:12px;padding:14px}
+  .summer{background:var(--sun);border:1px solid var(--sunline);border-radius:12px;padding:10px 14px}
+  .summer > summary{cursor:pointer;font-size:14px}
+  .summer > summary span{font-size:12.5px;color:var(--muted);margin-left:6px}
+  .summer[open] > summary{margin-bottom:10px}
   .summer .shead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:10px}
   .summer .shead h2{font-size:15px;margin:0}
   .summer .shead span{font-size:12.5px;color:var(--muted)}
@@ -154,7 +147,8 @@
   .smini .empty{font-size:12px;color:var(--faint)}
 
   /* ---------- lower panels ---------- */
-  .lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+  #lower .panel{padding:12px}
+  #lower .panel h3{font-size:14px}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
   .panel h3{margin:0 0 8px;font-size:15px}
   .end{padding:7px 0;border-top:1px solid var(--line)}
@@ -285,13 +279,6 @@
   <h1>🎓 My High School Plan</h1>
   <label class="field">Name <input id="stuName" placeholder="Your name"></label>
   <label class="field">Class of <select id="startYear"></select></label>
-  <label class="field">Endorsement goal
-    <select id="endorse">
-      <option value="MD">Multidisciplinary</option><option value="STEM">STEM</option>
-      <option value="BI">Business &amp; Industry</option><option value="PS">Public Service</option>
-      <option value="AH">Arts &amp; Humanities</option>
-    </select>
-  </label>
   <div class="spacer"></div>
   <button class="primary" id="btnRecs">⭐ Course ideas</button>
   <details class="menu" id="moreMenu">
@@ -320,23 +307,22 @@
 </header>
 
 <main>
-  <div class="tiles" id="tiles"></div>
-  <div class="tracker" id="tracker"></div>
-
-  <div class="quick" id="quick">
-    <span class="qi">🔍</span>
-    <input id="qs" type="search" autocomplete="off" placeholder="Search for any course to add (e.g. AP Biology, Spanish, robotics, debate)">
-    <label class="field">Add to <select id="qYear"></select></label>
-    <div class="qres" id="qres" hidden></div>
+  <div class="layout">
+    <section class="mainplan" aria-labelledby="planTitle">
+      <div class="sec-h"><h2 id="planTitle">Your 4-year plan</h2><span>Add the courses you've taken and the ones you plan to take. Each course shows the requirement it counts toward.</span></div>
+      <div class="plan" id="plan"></div>
+      <details class="summer" id="summerBox">
+        <summary><b>☀️ Summer courses</b> <span id="summerSum">Optional</span></summary>
+        <div id="summer"></div>
+      </details>
+    </section>
+    <aside class="side" aria-label="Graduation progress">
+      <div class="tiles" id="tiles"></div>
+      <div class="tracker" id="tracker"></div>
+      <div id="lower"></div>
+    </aside>
   </div>
   <div class="toast" id="toast" hidden></div>
-
-  <div class="sec-h"><h2>School-year plan</h2><span>Each course shows which requirement it counts toward.</span></div>
-  <div class="plan" id="plan"></div>
-
-  <section class="summer" id="summer"></section>
-
-  <div class="lower" id="lower"></div>
 </main>
 <p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
 
@@ -431,6 +417,6 @@
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=3"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

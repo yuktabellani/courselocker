@@ -55,11 +55,11 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
   Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the
   required courses (e.g. English I–IV, Algebra II, Government ½, Economics ½).
-- **Course search bar**: type any part of a name or an everyday word ("ap bio",
-  "coding", "robot"), then click a grade button to add the course.
-- **Year cards** for Middle School and 9th–12th grade, plus a **Summer** section
-  (after 8th, 9th, 10th and 11th grade).
-- **AP tracker**, **EOC exam tracker** and **endorsement goal** status.
+- **Five year columns** fill the main screen: Middle School and 9th–12th grade, each with
+  **+ Add course** (search by name or an everyday word like "coding"). Optional **Summer**
+  courses (after 8th–11th grade) sit in a collapsible section below.
+- **Progress sidebar** on the right: credits, each graduation requirement, AP courses and
+  EOC exams, and things to check.
 - **Course ideas**: recommended course pathways based on the student's interests.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
   at least 6 credits in 11th–12th).

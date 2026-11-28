@@ -285,7 +285,6 @@ function render() {
   renderSummer();
   renderLower();
   if ($("#recsDlg").open) renderRecs();
-  if (!$("#qres").hidden) renderQuick();
   save();
 }
 
@@ -324,7 +323,7 @@ function reqStatus(r) {
 function renderTracker() {
   const met = R.reqs.filter((r) => r.ok).length;
   $("#tracker").innerHTML = `
-    <div class="trk-h"><b>Graduation requirements</b><span>${met} of ${R.reqs.length} done · click one to highlight its courses or add one</span></div>
+    <div class="trk-h"><b>Graduation requirements</b><span>${met} of ${R.reqs.length} done · click one to see its courses</span></div>
     <div class="trk-list">${R.reqs.map((r) => {
       const st = reqStatus(r);
       const sum = R.P.filter((p) => isSummer(p.y)).flatMap((p) => p.units).filter((u) => u.row === r.k).reduce((s, u) => s + u.c, 0);
@@ -362,10 +361,10 @@ function renderSummer() {
   const units = R.P.filter((p) => isSummer(p.y)).flatMap((p) => p.units);
   const shown = SUMMERS; // after 8th, 9th, 10th and 11th grade
   const total = R.P.filter((p) => isSummer(p.y)).reduce((s, p) => s + p.c.credit, 0);
+  $("#summerSum").textContent = total ? `${plural(total, "credit")} planned` : "Optional";
+  if (total) $("#summerBox").open = true; // keep summer courses in view once there are some
   $("#summer").innerHTML = `
-    <div class="shead"><h2>☀️ Summer courses</h2>
-      <span>Optional: get ahead through FISD Summer School or Frisco Flex. Needs counselor pre-approval, and prerequisites must be done by July 15.${total ? ` <b>${plural(total, "credit")} planned.</b>` : ""}</span>
-</div>
+    <div class="shead"><span>Get ahead through FISD Summer School or Frisco Flex. Needs counselor pre-approval, and prerequisites must be done by July 15.</span></div>
     <div class="sgrid">${shown.map((y) => {
       const here = units.filter((u) => u.p.y === y);
       const yr = state.start + (y - 8.5);
@@ -398,23 +397,18 @@ function apList() {
 
 function renderTiles() {
   const met = R.reqs.filter((r) => r.ok).length;
-  const myE = R.E[state.endorse];
   const gradDone = met === R.reqs.length && R.total >= R.totalNeed;
   const eocN = R.eocs.filter((e) => e.ok).length;
-  const allDone = gradDone && eocN === 5 && (state.program === "FHSP" || myE.ok);
   const ap = apList(), apCr = ap.reduce((s, x) => s + x.cr, 0);
   $("#tiles").innerHTML = `
-    <div class="tile">${ringSVG(R.total / R.totalNeed, allDone)}
+    <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
       <div><div class="val">${fmt(R.total)} of ${R.totalNeed} credits</div>
-      <div class="sub">${allDone ? "🎉 Meets every graduation requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div></div>
-    <div class="tile"><div style="min-width:0"><div class="lbl">Endorsement goal</div>
-      <div class="val">${icon(myE.ok, myE.partial)} ${ENDORSE_LABEL[state.endorse]}</div>
-      <div class="sub" title="${esc(myE.how.join("\n"))}">${myE.ok ? (gradDone ? "Earned with this plan" : "Courses done ✓") : "In progress ⓘ"}</div></div></div>
+      <div class="sub">${gradDone ? "🎉 Meets every graduation requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div></div>
     <div class="tile ap"><div class="big">${ap.length}</div><div style="min-width:0"><div class="lbl">AP courses</div>
       <div class="sub">${ap.length ? plural(apCr, "credit") : "None yet"}</div>
       ${ap.length ? `<details><summary>See list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>
     <div class="tile"><div class="big">${eocN}<span style="font-size:14px;color:var(--muted)">/5</span></div>
-      <div><div class="lbl">EOC exams planned</div>
+      <div><div class="lbl">EOC exams</div>
       <div class="dots">${R.eocs.map((e) => `<i class="${e.ok ? "ok" : ""}" title="${e.n}${e.ok ? " ✓" : ": not planned yet"}"></i>`).join("")}</div></div></div>`;
 }
 
@@ -458,58 +452,6 @@ function addCourse(id, y) {
 const forMyClass = (c) => !c.cls || c.cls === state.start + 4;
 const eligible = (c, y) => forMyClass(c) && (y === 8 ? c.ms : isSummer(y) ? SUMMER_IDS.has(c.id) && gradeOf(y) >= c.gmin && gradeOf(y) <= c.gmax : y >= c.gmin && y <= c.gmax);
 
-// ---------- quick search ----------
-let qActive = 0, qList = [];
-function qSearch(q) {
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!toks.length) return [];
-  const ql = q.toLowerCase().trim();
-  return CAT.filter(forMyClass).map((c) => {
-    const nm = c.name.toLowerCase();
-    const counts = (c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b)).map((b) => BUCKET_LABEL[b]).join(" ");
-    const hay = `${nm} ${c.dept} ${c.lv ? LV_LABEL[c.lv] : ""} ${counts} ${c.paths.join(" ")} ${SEARCH_WORDS[c.id] || ""}`.toLowerCase();
-    if (!toks.every((t) => hay.includes(t))) return null;
-    const words = nm.split(/[^a-z0-9]+/);
-    const score = nm.startsWith(ql) ? 0 : nm.includes(ql) ? 1 : toks.every((t) => words.some((w) => w.startsWith(t))) ? 2 : toks.every((t) => nm.includes(t)) ? 3 : 4;
-    return { c, score };
-  }).filter(Boolean).sort((a, b) => a.score - b.score || a.c.name.length - b.c.name.length).slice(0, 12).map((x) => x.c);
-}
-function hl(name, q) {
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-  let out = esc(name);
-  toks.forEach((t) => { const re = new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "i"); out = out.replace(re, "<mark>$1</mark>"); });
-  return out;
-}
-function renderQuick() {
-  const q = $("#qs").value;
-  const box = $("#qres");
-  if (!q.trim()) { box.hidden = true; return; }
-  qList = qSearch(q);
-  qActive = Math.min(qActive, Math.max(0, qList.length - 1));
-  const def = +$("#qYear").value;
-  const where = new Map(R.P.map((p) => [p.c.id, p.y]));
-  box.hidden = false;
-  box.innerHTML = qList.length ? qList.map((c, i) => {
-    const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
-    const inY = !c.rep && where.has(c.id) ? where.get(c.id) : null;
-    const sumY = isSummer(def) && eligible(c, def) ? def : SUMMERS.find((s) => eligible(c, s));
-    return `<div class="qr ${i === qActive ? "act" : ""}" data-i="${i}">
-      <div class="l" data-qadd="${c.id}:${def}">
-        <div class="nm">${hl(c.name, q)}</div>
-        <div class="meta">${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
-          ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
-          <span>${plural(c.credit, "credit")} · Grades ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}</span>
-          ${c.pre.length ? `<span>· Usually after ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</span>` : ""}</div>
-      </div>
-      ${inY !== null ? `<span class="in">✓ In ${yShort(inY)}</span>` : `<div class="yrs">
-        ${YEARS.filter((y) => eligible(c, y)).map((y) => `<button class="${y === def ? "def" : ""}" data-qadd="${c.id}:${y}" title="Add to ${GRADE_NAME[y]}">${y === 8 ? "MS" : y + "th"}</button>`).join("")}
-        ${sumY ? `<button class="sun ${sumY === def ? "def" : ""}" data-qadd="${c.id}:${sumY}" title="Add to ${GRADE_NAME[sumY]}">☀</button>` : ""}
-      </div>`}
-    </div>`;
-  }).join("") + `<div class="qfoot">↑ ↓ to choose · Enter adds to <b>${GRADE_NAME[def]}</b> · or click a grade button</div>`
-    : `<div class="qempty">No courses match “${esc(q)}”. Try a shorter word, or use “+ Add” in the grid to add a custom course.</div>`;
-}
-
 // ---------- interest recommendations (dialog) ----------
 function interestIds() {
   const out = new Map(); // course id -> interest label
@@ -529,15 +471,12 @@ function renderRecs() {
       ? `<span class="rc in" title="${esc(c.name)}">✓ ${esc(c.name)} <small>(${yShort(y)})</small></span>`
       : `<button class="rc" data-radd="${id}:${g}" title="${esc(why || c.name)}">+ ${esc(c.name)} <small>→ ${g}th</small></button>`;
   };
-  const goals = [...new Set(chosen.map((i) => i.endorse))];
   $("#recs").innerHTML = `
     <div class="hint" style="margin:0 0 8px">What are you interested in? Pick one or more.</div>
     <div class="ints">${INTERESTS.map((i) => `<button class="int ${state.interests.includes(i.key) ? "on" : ""}" data-int="${i.key}">${i.icon} ${esc(i.label)}</button>`).join("")}</div>
-    ${goals.length && !goals.includes(state.endorse) ? `<div class="goalnudge">These interests lead to the <b>${goals.map((g) => ENDORSE_LABEL[g]).join(" or ")}</b> endorsement.
-      ${goals.map((g) => `<button class="sm" data-goal="${g}">Make ${ENDORSE_LABEL[g]} my goal</button>`).join(" ")}</div>` : ""}
     <div class="rgrid">${chosen.map((i) => `
       <div class="rcard">
-        <div class="rt">${i.icon} <b>${esc(i.label)}</b> <span class="chip cnt">${ENDORSE_LABEL[i.endorse]}</span></div>
+        <div class="rt">${i.icon} <b>${esc(i.label)}</b></div>
         <div class="hint">${esc(i.blurb)}</div>
         ${i.paths.map((p, pi) => {
           const done = p.steps.filter((st) => st.ids.some((id) => where.has(id))).length;
@@ -669,7 +608,7 @@ function setupWelcome() {
     const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
     if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
     state.onboarded = true;
-    if (ints.length) state.endorse = ints[0].endorse; // goal follows the first interest; changeable in the header
+    if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
     syncHeader(); render();
     if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
@@ -685,13 +624,11 @@ function init() {
   const sy = $("#startYear");
   for (let y = nowYear - 3; y <= nowYear + 4; y++) sy.insertAdjacentHTML("beforeend", `<option value="${y}">${y + 4} (9th grade starts fall ${y})</option>`);
   $("#pickDept").innerHTML = `<option value="">All departments</option>` + DEPTS.map((d) => `<option>${esc(d)}</option>`).join("");
-  $("#qYear").innerHTML = ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
   syncHeader();
 
   $("#stuName").oninput = (e) => { state.name = e.target.value; save(); };
   sy.onchange = (e) => { state.start = +e.target.value; render(); };
   $("#program").onchange = (e) => { state.program = e.target.value; render(); };
-  $("#endorse").onchange = (e) => { state.endorse = e.target.value; render(); };
 
   $("#tracker").onclick = (e) => {
     const t = e.target.closest("[data-jump]"); if (!t) return;
@@ -712,32 +649,6 @@ function init() {
     if (r) { const [y, u] = r.dataset.rm.split(":"); state.years[y] = state.years[y].filter((x) => x.uid !== u); render(); }
   });
 
-  // quick search
-  const qs = $("#qs");
-  qs.oninput = () => { qActive = 0; renderQuick(); };
-  qs.onfocus = () => renderQuick();
-  $("#qYear").onchange = (e) => { state.qYear = +e.target.value; save(); renderQuick(); qs.focus(); };
-  qs.onkeydown = (e) => {
-    if (e.key === "ArrowDown") { qActive = Math.min(qActive + 1, qList.length - 1); renderQuick(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { qActive = Math.max(qActive - 1, 0); renderQuick(); e.preventDefault(); }
-    else if (e.key === "Escape") { $("#qres").hidden = true; }
-    else if (e.key === "Enter" && qList[qActive]) {
-      const c = qList[qActive];
-      if (!c.rep && R.P.some((p) => p.c.id === c.id)) return toast(`${esc(c.name)} is already in your plan`);
-      quickAdd(c.id, +$("#qYear").value);
-    }
-  };
-  $("#qres").onmousedown = (e) => e.preventDefault(); // keep focus in the search box
-  $("#qres").onclick = (e) => { const t = e.target.closest("[data-qadd]"); if (!t) return; const [id, y] = t.dataset.qadd.split(":"); quickAdd(id, +y); };
-  document.addEventListener("click", (e) => { if (!e.target.closest("#quick")) $("#qres").hidden = true; });
-  function quickAdd(id, y) {
-    const c = BY_ID[id];
-    if (!c.rep && R.P.some((p) => p.c.id === id)) return;
-    qs.value = ""; $("#qres").hidden = true;
-    addEntry(y, { id });
-    qs.focus();
-  }
-
   // recommendations dialog
   $("#btnRecs").onclick = () => { renderRecs(); $("#recsDlg").showModal(); };
   $("#recsClose").onclick = () => $("#recsDlg").close();
@@ -745,7 +656,6 @@ function init() {
   $("#recs").onclick = (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.int) { const k = t.dataset.int; state.interests = state.interests.includes(k) ? state.interests.filter((x) => x !== k) : [...state.interests, k]; }
-    if (t.dataset.goal) { state.endorse = t.dataset.goal; syncHeader(); }
     if (t.dataset.radd) { const [id, g] = t.dataset.radd.split(":"); addCourse(id, +g); }
     if (t.dataset.rpath) {
       const [k, pi] = t.dataset.rpath.split(":");
@@ -812,7 +722,5 @@ function syncHeader() {
   $("#stuName").value = state.name || "";
   $("#startYear").value = state.start;
   $("#program").value = state.program;
-  $("#endorse").value = state.endorse;
-  $("#qYear").value = state.qYear || 9;
 }
 init();
