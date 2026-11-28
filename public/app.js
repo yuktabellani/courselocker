@@ -282,7 +282,6 @@ function render() {
   renderTiles();
   renderTracker();
   renderGrid();
-  renderSummer();
   renderLower();
   if ($("#recsDlg").open) renderRecs();
   save();
@@ -337,6 +336,15 @@ function renderTracker() {
 }
 
 const ROW_ORDER = ["eng","math","sci","ss","wl","fa","pe","tech","speech","health","elective"];
+// The summer after a grade sits at the bottom of that grade's column (not after 12th).
+function summerSlot(sy, units) {
+  const here = units.filter((u) => u.p.y === sy);
+  const tip = `${GRADE_NAME[sy]} (summer ${state.start + (sy - 8.5)}): FISD Summer School or Frisco Flex. Needs counselor pre-approval; prerequisites must be done by July 15.`;
+  return `<div class="ysummer ${here.length ? "has" : ""}" title="${esc(tip)}">
+    <div class="ysh"><span>☀️ Summer</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
+    ${here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")}
+  </div>`;
+}
 function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
   $("#plan").innerHTML = YEARS.map((y) => {
@@ -354,27 +362,9 @@ function renderGrid() {
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
       <button class="add" data-add="${y}:">+ Add course</button>
+      ${y < 12 ? summerSlot(y + 0.5, units) : ""}
     </div>`;
   }).join("");
-}
-
-function renderSummer() {
-  const units = R.P.filter((p) => isSummer(p.y)).flatMap((p) => p.units);
-  const shown = SUMMERS; // after 8th, 9th, 10th and 11th grade
-  const total = R.P.filter((p) => isSummer(p.y)).reduce((s, p) => s + p.c.credit, 0);
-  $("#summerSum").textContent = total ? `${plural(total, "credit")} planned` : "Optional";
-  if (total) $("#summerBox").open = true; // keep summer courses in view once there are some
-  $("#summer").innerHTML = `
-    <div class="shead"><span>Get ahead through FISD Summer School or Frisco Flex. Needs counselor pre-approval, and prerequisites must be done by July 15.</span></div>
-    <div class="sgrid">${shown.map((y) => {
-      const here = units.filter((u) => u.p.y === y);
-      const yr = state.start + (y - 8.5);
-      return `<div class="smini row-summer">
-        <h3>After ${Math.floor(y)}th grade <small>Summer ${yr}</small></h3>
-        ${here.length ? here.map((u) => `<div class="row-${u.row}">${cardHTML(u, true)}</div>`).join("") : `<div class="empty">Nothing planned</div>`}
-        <button class="add" data-add="${y}:">+ Add summer course</button>
-      </div>`;
-    }).join("")}</div>`;
 }
 
 function ringSVG(pct, done) {
