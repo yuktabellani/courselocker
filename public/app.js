@@ -39,7 +39,7 @@ const nowYear = new Date().getFullYear();
 const HOSTED = window.HOSTED || null;
 let state = (HOSTED ? upgrade(HOSTED.plan) : load()) || fresh();
 function fresh() {
-  return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, program:"DLA", endorse:"MD",
+  return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, isd:"FISD", program:"DLA", endorse:"MD",
     onboarded: false, years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
 }
 function load() { try { return upgrade(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
@@ -584,6 +584,7 @@ function renderWelcomeInts() {
 }
 function showWelcome() {
   $("#wName").value = state.name || HOSTED?.name || "";
+  $("#wIsd").value = "FISD"; // the only district the planner supports
   $("#wGrad").value = state.start + 4;
   $("#wGrad").onchange();
   wPicked = new Set(state.interests);
@@ -613,7 +614,7 @@ function setupWelcome() {
     if (!name) return $("#wName").focus();
     if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
-    Object.assign(state, { name, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key) });
+    Object.assign(state, { name, isd: $("#wIsd").value, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key) });
     const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
     if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
     state.onboarded = true;

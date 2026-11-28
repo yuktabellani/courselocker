@@ -364,11 +364,16 @@
 <section id="welcome" hidden aria-labelledby="wTitle">
   <form class="wcard" id="wForm" novalidate>
     <h2 id="wTitle">🎓 Welcome! Let's plan high school.</h2>
-    <p class="lead">Three quick questions, then we'll suggest courses that fit you. You can change any of this later.</p>
+    <p class="lead">A few quick questions, then we'll suggest courses that fit you. You can change any of this later.</p>
     <div class="wq">
       <label for="wName">What's your name?</label>
       <input id="wName" autocomplete="given-name" placeholder="First name" maxlength="60">
       <div class="werr" id="wNameErr" hidden>Please enter your name.</div>
+    </div>
+    <div class="wq">
+      <label for="wIsd">Which school district are you in?</label>
+      <select id="wIsd"><option value="FISD">Frisco ISD</option></select>
+      <div class="hint">Only Frisco ISD for now. The courses and graduation rules come from its guides.</div>
     </div>
     <div class="wq">
       <label for="wGrad">What year do you graduate?</label>
@@ -405,6 +410,6 @@
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
