@@ -344,7 +344,7 @@ function summerSlot(sy, units) {
   const here = units.filter((u) => u.p.y === sy);
   const tip = `${GRADE_NAME[sy]} (summer ${state.start + (sy - 8.5)}): FISD Summer School or Frisco Flex. Needs counselor pre-approval; prerequisites must be done by July 15.`;
   return `<div class="ysummer ${here.length ? "has" : ""}" data-y="${sy}" title="${esc(tip)}">
-    <div class="ysh"><span>☀️ Summer</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
+    <div class="ysh"><span>☀️ Summer ${state.start + (sy - 8.5)}</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
     ${here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")}
   </div>`;
 }
@@ -358,11 +358,12 @@ function renderGrid() {
   $("#plan").innerHTML = (one ? [Math.floor(f)] : YEARS).map((y) => {
     const here = units.filter((u) => u.p.y === y).sort((a, b) => ROW_ORDER.indexOf(a.row) - ROW_ORDER.indexOf(b.row));
     let sub, load = "";
-    if (y === 8) sub = "High school credit (optional)";
+    const now = syStart(y) === SY_NOW ? ` <span class="now">This year</span>` : "";
+    if (y === 8) { sub = `${syLabel(8)} · 8th grade${now}`; load = `<div class="load" title="High school credit courses taken in middle school">HS credit, optional</div>`; }
     else {
-      // Just the periods: no school year. Not-yet-full is neutral, not an error color; details stay in the tooltip and "Things to check".
+      // School year and periods. Not-yet-full is neutral, not an error color; details stay in the tooltip and "Things to check".
       const yw = R.yearWarn[y];
-      sub = "";
+      sub = `${syLabel(y)}${now}`;
       load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</div>`;
     }
     return `<div class="ycard ${y === 8 ? "ms" : ""}" data-y="${y}">
@@ -700,7 +701,6 @@ function renderPicker() {
 // ---------- welcome (onboarding) page ----------
 // Shown on a fresh plan: name, graduation year and interests. It fills the same state the header
 // and the Course ideas dialog use, then opens Course ideas for the chosen interests.
-const START_YEARS = Array.from({ length: 8 }, (_, i) => nowYear - 3 + i); // same range as the "Class of" menu
 let wPicked = new Set(); // interest keys; "unsure" = Not sure yet
 
 function renderWelcomeInts() {
@@ -715,11 +715,19 @@ const renderScope = () => {
   $("#wOneRow").hidden = wScope !== "one";
 };
 // the grade a student is in this school year, from their graduation year (8 = middle school)
-const gradeNow = () => Math.min(12, Math.max(8, 9 + (new Date().getMonth() >= 6 ? nowYear : nowYear - 1) - state.start));
+// School years: from July on, "now" is the school year starting this fall.
+const SY_NOW = new Date().getMonth() >= 6 ? nowYear : nowYear - 1;
+const gradeNow = () => Math.min(12, Math.max(8, 9 + SY_NOW - state.start));
+const syStart = (y) => state.start + (Math.floor(y) - 9); // fall the school year for grade y starts (8 = 8th grade)
+const syLabel = (y) => `${syStart(y)}–${String(syStart(y) + 1).slice(2)}`;
+const NOW_GRADES = [6, 7, 8, 9, 10, 11, 12];
+const ord = (g) => g + "th";
 function showWelcome() {
   $("#wName").value = state.name || HOSTED?.name || "";
   $("#wIsd").value = "FISD"; // the only district the planner supports
-  $("#wGrad").value = state.start + 4;
+  // the menu's value is the graduation year; pick the closest grade if the saved one is out of range
+  const grads = NOW_GRADES.map((g) => SY_NOW + 13 - g);
+  $("#wGrad").value = String(grads.reduce((a, b) => Math.abs(b - (state.start + 4)) < Math.abs(a - (state.start + 4)) ? b : a));
   $("#wGrad").onchange();
   wScope = state.focus === "all" ? "all" : "one";
   $("#wOne").value = String(state.focus === "all" ? gradeNow() : state.focus);
@@ -733,8 +741,13 @@ function showWelcome() {
   $("#wName").focus();
 }
 function setupWelcome() {
-  $("#wGrad").innerHTML = START_YEARS.map((y) => `<option value="${y + 4}">${y + 4}</option>`).join("");
-  $("#wGrad").onchange = () => { $("#wGradHint").textContent = `9th grade starts in fall ${$("#wGrad").value - 4}.`; };
+  // Asked as the grade they're in now; stored as the graduation year (start = graduation year − 4).
+  $("#wGrad").innerHTML = NOW_GRADES.map((g) => `<option value="${SY_NOW + 13 - g}">${ord(g)} grade${g < 9 ? " (middle school)" : ""}</option>`).join("");
+  $("#wGrad").onchange = () => {
+    const grad = +$("#wGrad").value, start = grad - 4;
+    $("#wGradHint").textContent = `Class of ${grad}. 9th grade ${start <= SY_NOW ? "started" : "starts"} in fall ${start}.` +
+      (new Date().getMonth() >= 5 && new Date().getMonth() <= 7 ? " On summer break? Pick the grade you're starting this fall." : "");
+  };
   $("#wInts").onclick = (e) => {
     const k = e.target.closest("[data-wint]")?.dataset.wint; if (!k) return;
     if (k === "unsure") wPicked = wPicked.has("unsure") ? new Set() : new Set(["unsure"]);

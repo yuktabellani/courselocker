@@ -40,7 +40,7 @@ keep serving the old copy.
   by year: `8` = middle school, `9`–`12`, and summers `8.5, 9.5, 10.5, 11.5` (summer *after*
   that grade). `gradeOf(y)` = the grade a summer course is taken entering.
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome`): shown while `state.onboarded` is false
-  (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4), `interests` and
+  (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
 - **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.

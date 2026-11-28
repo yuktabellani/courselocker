@@ -84,7 +84,8 @@
   .ycard.ms{background:#fbfbfd;border-style:dashed}
   .yhead{padding:0 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
   .yhead b{font-size:17px;display:block;color:var(--brand)}
-  .yhead small{color:var(--muted);font-size:12px}
+  .yhead small{color:var(--muted);font-size:12px;display:block}
+  .yhead .now{background:var(--brand2);color:var(--brand);font-weight:600;font-size:11px;padding:0 6px;border-radius:999px;margin-left:4px}
   .yhead .load{font-size:12.5px;margin-top:2px;color:var(--muted)}
   .yhead .load.full{color:var(--ok)}
   .ylist{display:flex;flex-direction:column;gap:6px;flex:1}
@@ -400,7 +401,7 @@
       <div class="hint">Only Frisco ISD for now. The courses and graduation rules come from its guides.</div>
     </div>
     <div class="wq">
-      <label for="wGrad">What year do you graduate?</label>
+      <label for="wGrad">What grade are you in now?</label>
       <select id="wGrad"></select>
       <div class="hint" id="wGradHint"></div>
     </div>
@@ -443,6 +444,6 @@
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
