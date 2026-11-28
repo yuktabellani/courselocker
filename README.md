@@ -18,7 +18,8 @@ is a few functions on [Vercel](https://vercel.com), with sign-in and storage on
 | Website and server functions (`api/`) | Vercel, deployed from GitHub's `main` |
 | Sign in with publik, usage counting, AI for reading screenshots | publik (`lib/publik.server.js`) |
 
-Visiting `/` runs `api/page.js`: no Google session → the sign-in page; not signed in with publik →
+Visiting `/` runs `api/page.js`: no Google session → the landing page (`lib/landing.js`), whose
+**Get started** opens Google sign-in; not signed in with publik →
 publik's sign-in page; otherwise the planner, with the student's saved plan.
 
 ## Set it up

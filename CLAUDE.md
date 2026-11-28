@@ -6,7 +6,8 @@ https://courselocker.vercel.app (the old fisd-4-year-planner.vercel.app redirect
 
 Hosted website: Vercel (functions in `api/`, static files in `public/`) + Supabase (Google sign-in,
 `plans` table) + publik (sign-in gate, usage counting, AI). `/` is rewritten to `api/page.js`, which
-checks the Supabase session, then `ensureUser()` from `lib/publik.server.js` (Publik's hosted
+checks the Supabase session (signed out: the landing page from `lib/landing.js`, whose Get started opens the
+Google sign-in dialog; a phone mock-up in the hero, not a laptop), then `ensureUser()` from `lib/publik.server.js` (Publik's hosted
 module; keep `APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then sends
 `app/index.html` with `window.HOSTED` (email, first name, saved plan) injected. Never serve
 `app/index.html` from `public/`. API routes that change data require the `x-planner: 1` header.
