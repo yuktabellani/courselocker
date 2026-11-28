@@ -40,7 +40,14 @@ keep serving the old copy.
   `/api/plan` (debounced); without `HOSTED` it uses localStorage key `fisd-4yr-plan-v1`. `state.years` is keyed
   by year: `8` = middle school, `9`–`12`, and summers `8.5, 9.5, 10.5, 11.5` (summer *after*
   that grade). `gradeOf(y)` = the grade a summer course is taken entering.
-- **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome`): shown while `state.onboarded` is false
+- **Whose plan** (`state.who`, `state.others`, `switchTo`, `addChild`, `kidPlans`): the welcome page first asks
+  "Who is this plan for?" — Myself (`who: "self"`) or My child (`who: "child"`, a parent, with a list of children:
+  first name + grade each). The saved document is still one plan at the top level (so `/api/plan` and old plans work),
+  plus, for a parent, the other children's whole plans in `state.others`. Every plan has a `pid` (from `uid()`, so it
+  sorts by when it was added). Switching (`#kidSel` in the header) swaps the plan on screen with one in `others`.
+  A child added at the start, or with "＋ Add a child", is set up when first opened (`showWelcome("child")`, with
+  Cancel). Start over clears only the current child when there are others; ⋯ → Remove deletes one child's plan.
+- **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome(mode)`; mode `"new"` or `"child"`): shown while `state.onboarded` is false
   (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.

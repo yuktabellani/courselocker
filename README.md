@@ -45,6 +45,8 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 ## What it does
 
 - **Saved to the student's account**: the plan follows them to any device they sign in on.
+- **For a student or a parent:** the welcome page asks who the plan is for. A parent can add several
+  children; each child gets their own plan, and a menu in the header switches between them.
 - **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
   in the header and opens Course ideas for those interests.
 - **Import courses already taken**, on the welcome page: upload a course history or transcript

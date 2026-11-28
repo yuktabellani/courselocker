@@ -37,10 +37,12 @@ const gradeOf = (y) => Math.ceil(y); // a summer course is taken as the student 
 const nowYear = new Date().getFullYear();
 // On the website (api/page.js), window.HOSTED carries the signed-in student and their saved plan.
 const HOSTED = window.HOSTED || null;
+let uidN = Date.now();
+const uid = () => (uidN++).toString(36);
 let state = (HOSTED ? upgrade(HOSTED.plan) : load()) || fresh();
 function fresh() {
   return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, isd:"FISD", program:"DLA", endorse:"MD",
-    onboarded: false, focus: "all", years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
+    onboarded: false, focus: "all", pid: uid(), years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
 }
 function load() { try { return upgrade(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
 function upgrade(s) {
@@ -49,8 +51,30 @@ function upgrade(s) {
     // plans from before the welcome page: skip it if they already have a name or courses
     if (s.focus !== "all" && !ALL_Y.includes(s.focus)) s.focus = "all"; // "all" = 4-year plan, or one year / summer
     if (typeof s.onboarded !== "boolean") s.onboarded = !!s.name || ALL_Y.some((y) => s.years[y].length);
+    s.pid ||= uid();
+    if (Array.isArray(s.others)) s.others = s.others.filter((o) => o && o.years).map(upgrade); else delete s.others;
   }
   return s;
+}
+// ---------- Whose plan: the student's own, or a parent's plans for one or more children ----------
+// The saved document is the plan on screen, plus who it's for (state.who: "self" | "child") and, for a parent,
+// the other children's plans (state.others, each a whole plan with its own pid). One Supabase row holds it all.
+const planOnly = ({ who, others, ...p }) => p;
+const pidNum = (p) => parseInt(p.pid, 36) || 0;
+const isParent = () => state.who === "child";
+/** every child's plan (the one on screen included), in the order they were added */
+const kidPlans = () => [planOnly(state), ...(state.others || [])].sort((a, b) => pidNum(a) - pidNum(b));
+const kidName = (p) => p.name || "New child";
+function switchTo(pid) {
+  if (pid === state.pid) return;
+  const t = (state.others || []).find((p) => p.pid === pid); if (!t) return;
+  const rest = state.others.filter((p) => p !== t).concat(planOnly(state)), from = state.pid;
+  state = Object.assign(upgrade(t), { who: state.who, others: rest });
+  chatMsgs = [];
+  syncHeader(); render();
+  window.scrollTo({ top: 0 });
+  if (!state.onboarded) showWelcome("child", { pid: from, drop: false });
+  else toast(`Showing <b>${esc(kidName(state))}</b>'s plan`);
 }
 function save() {
   if (!HOSTED) return localStorage.setItem(KEY, JSON.stringify(state));
@@ -70,8 +94,6 @@ function saveNow(keepalive = false) {
     .catch(() => { if (!saveWarned) { saveWarned = true; toast("⚠️ Couldn't save your plan. Check your connection; it will retry with your next change."); } });
 }
 if (HOSTED) document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) saveNow(true); });
-let uidN = Date.now();
-const uid = () => (uidN++).toString(36);
 
 function courseOf(entry) {
   if (entry.custom) {
@@ -382,7 +404,7 @@ function renderGrid() {
   $("#plan").classList.toggle("one", one);
   $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
-  $("#hdrSub").textContent = [state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
+  $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   $("#focusSel").value = String(f);
   const pv = one && prevFocus(f), nx = one && nextFocus(f);
   $("#focusPrev").hidden = !pv; $("#focusNext").hidden = !nx;
@@ -902,8 +924,53 @@ const syStart = (y) => state.start + (Math.floor(y) - 9); // fall the school yea
 const syLabel = (y) => `${syStart(y)}–${String(syStart(y) + 1).slice(2)}`;
 const NOW_GRADES = [6, 7, 8, 9, 10, 11, 12];
 const ord = (g) => g + "th";
-function showWelcome() {
-  $("#wName").value = state.name || HOSTED?.name || "";
+// Modes: "new" asks who the plan is for (Myself, or My child with a list of children); "child" sets up one child's
+// plan (a sibling added at the start, or one added later from the header).
+let wMode = "new", wWho = null, wKids = [], wBack = null;
+const gradeOpts = () => NOW_GRADES.map((g) => `<option value="${SY_NOW + 13 - g}">${ord(g)} grade${g < 9 ? " (middle school)" : ""}</option>`).join("");
+function readKids() {
+  document.querySelectorAll("#wKids .wkid").forEach((row, i) => { wKids[i] = { name: row.querySelector("input").value, grad: +row.querySelector("select").value }; });
+}
+function renderKids() {
+  $("#wKids").innerHTML = wKids.map((k, i) => `<div class="wkid">
+    <span class="wkn">Child ${i + 1}</span>
+    <input placeholder="First name" maxlength="60" value="${esc(k.name)}" aria-label="Child ${i + 1}'s first name">
+    <select aria-label="Child ${i + 1}'s grade now">${gradeOpts()}</select>
+    ${wKids.length > 1 ? `<button type="button" class="wkx" data-wkx="${i}" aria-label="Remove child ${i + 1}">✕</button>` : "<span></span>"}
+  </div>`).join("");
+  document.querySelectorAll("#wKids select").forEach((sel, i) => (sel.value = String(wKids[i].grad)));
+}
+// the welcome page's wording: for the student ("you") or about a child ("Ava")
+function welcomeWords() {
+  const forKid = wMode === "child" || wWho === "child";
+  const first = wMode === "new" && wWho === "child" ? (wKids[0]?.name.trim() || "") : $("#wName").value.trim();
+  const who = first || "your child";
+  $("#wWhoQ").hidden = wMode !== "new";
+  $("#wRest").hidden = wMode === "new" && !wWho;
+  $("#wKidsQ").hidden = !(wMode === "new" && wWho === "child");
+  $("#wNameQ").hidden = $("#wGradQ").hidden = wMode === "new" && wWho === "child";
+  $("#wTitle").textContent = wMode === "child" ? `🎓 Let's plan ${first ? first + "'s" : "your child's"} high school` : "🎓 Welcome! Let's plan high school.";
+  $("#wLead").textContent = forKid ? "A few quick questions, then we'll suggest courses that fit your child. You can change any of this later."
+    : "A few quick questions, then we'll suggest courses that fit you. You can change any of this later.";
+  $("#wNameLabel").textContent = forKid ? "Your child's first name" : "What's your name?";
+  $("#wName").placeholder = forKid ? "Child's first name" : "First name";
+  $("#wGradLabel").textContent = forKid ? `What grade is ${who} in now?` : "What grade are you in now?";
+  $("#wIntQ").textContent = forKid ? `What is ${who} interested in?` : "What are you interested in?";
+  const more = wMode === "new" && wWho === "child" ? wKids.slice(1).map((k) => k.name.trim() || "your other child") : [];
+  $("#wForKid").hidden = !more.length;
+  if (more.length) $("#wForKid").innerHTML = `The next questions are about <b>${esc(who)}</b>. You'll answer them for <b>${esc(more.join(" and "))}</b> when you open ${more.length > 1 ? "their plans" : "that plan"} from the menu at the top.`;
+  $("#wGo").textContent = forKid ? `Start ${first ? first + "'s" : "the"} plan →` : "Start my plan →";
+  $("#wCancel").hidden = !wBack;
+  document.querySelectorAll("[data-who]").forEach((b) => { b.classList.toggle("on", b.dataset.who === wWho); b.setAttribute("aria-checked", b.dataset.who === wWho); });
+}
+/** mode: "new" (who is this for?) or "child" (set up one child's plan). back: {pid, drop} to offer Cancel. */
+function showWelcome(mode = "new", back = null) {
+  wMode = mode; wBack = back;
+  wWho = mode === "child" ? "child" : state.onboarded || state.name ? (state.who || "self") : null;
+  wKids = [{ name: "", grad: SY_NOW + 4 }];
+  renderKids();
+  $("#wWhoErr").hidden = $("#wKidsErr").hidden = true;
+  $("#wName").value = state.name || (wWho === "self" ? HOSTED?.name || "" : "");
   $("#wIsd").value = "FISD"; // the only district the planner supports
   // the menu's value is the graduation year; pick the closest grade if the saved one is out of range
   const grads = NOW_GRADES.map((g) => SY_NOW + 13 - g);
@@ -916,13 +983,41 @@ function showWelcome() {
   $("#wNameErr").hidden = $("#wIntErr").hidden = $("#wImpErr").hidden = true;
   impReset();
   renderWelcomeInts();
+  welcomeWords();
   $("#welcome").hidden = false;
   $("#welcome").scrollTop = 0;
-  $("#wName").focus();
+  (wMode === "new" && !wWho ? $("#wWho button") : $("#wName")).focus();
+}
+// A parent adds a child later: a new, empty plan; Cancel goes back to the child they were on.
+function addChild() {
+  const back = state.pid;
+  state = Object.assign(fresh(), { pid: uid(), who: "child", others: [...(state.others || []), planOnly(state)] });
+  syncHeader(); render();
+  showWelcome("child", { pid: back, drop: true });
 }
 function setupWelcome() {
   // Asked as the grade they're in now; stored as the graduation year (start = graduation year − 4).
-  $("#wGrad").innerHTML = NOW_GRADES.map((g) => `<option value="${SY_NOW + 13 - g}">${ord(g)} grade${g < 9 ? " (middle school)" : ""}</option>`).join("");
+  $("#wGrad").innerHTML = gradeOpts();
+  $("#wWho").onclick = (e) => {
+    const b = e.target.closest("[data-who]"); if (!b) return;
+    wWho = b.dataset.who; $("#wWhoErr").hidden = true;
+    if (wWho === "self" && !$("#wName").value) $("#wName").value = HOSTED?.name || "";
+    if (wWho === "child" && $("#wName").value === HOSTED?.name) $("#wName").value = "";
+    welcomeWords();
+    (wWho === "child" ? $("#wKids input") : $("#wName")).focus();
+  };
+  $("#wKids").oninput = () => { readKids(); $("#wKidsErr").hidden = true; welcomeWords(); };
+  $("#wKids").onchange = () => readKids();
+  $("#wKids").onclick = (e) => { const x = e.target.closest("[data-wkx]"); if (!x) return; readKids(); wKids.splice(+x.dataset.wkx, 1); renderKids(); welcomeWords(); };
+  $("#wKidAdd").onclick = () => { readKids(); wKids.push({ name: "", grad: SY_NOW + 4 }); renderKids(); welcomeWords(); [...document.querySelectorAll("#wKids input")].pop().focus(); };
+  $("#wCancel").onclick = () => {
+    const { pid, drop } = wBack; wBack = null;
+    const gone = state.pid;
+    $("#welcome").hidden = true;
+    switchTo(pid);
+    if (drop) state.others = state.others.filter((p) => p.pid !== gone);
+    syncHeader(); render();
+  };
   $("#wGrad").onchange = () => {
     const grad = +$("#wGrad").value, start = grad - 4;
     $("#wGradHint").textContent = `Class of ${grad}. 9th grade ${start <= SY_NOW ? "started" : "starts"} in fall ${start}.` +
@@ -941,27 +1036,39 @@ function setupWelcome() {
     wScope = b.dataset.scope; renderScope();
     if (wScope === "one") { state.start = +$("#wGrad").value - 4; $("#wOne").value = String(gradeNow()); $("#wOne").focus(); }
   };
-  $("#wName").oninput = () => ($("#wNameErr").hidden = true);
+  $("#wName").oninput = () => { $("#wNameErr").hidden = true; welcomeWords(); };
   $("#wForm").onsubmit = (e) => {
     e.preventDefault();
-    const name = $("#wName").value.trim();
-    $("#wNameErr").hidden = !!name;
+    if (wMode === "new" && !wWho) { $("#wWhoErr").hidden = false; return $("#wWho button").focus(); }
+    const many = wMode === "new" && wWho === "child";
+    if (many) readKids();
+    const kids = many ? wKids.map((k) => ({ name: k.name.trim(), grad: k.grad })) : [];
+    const name = many ? kids[0].name : $("#wName").value.trim();
+    const grad = many ? kids[0].grad : +$("#wGrad").value;
+    if (many && kids.some((k) => !k.name)) { $("#wKidsErr").hidden = false; return [...document.querySelectorAll("#wKids input")].find((i) => !i.value.trim()).focus(); }
+    $("#wNameErr").hidden = many || !!name;
     $("#wIntErr").hidden = wPicked.size > 0;
     if (!name) return $("#wName").focus();
     if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
-    Object.assign(state, { name, isd: $("#wIsd").value, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key),
-      focus: wScope === "all" ? "all" : +$("#wOne").value });
+    Object.assign(state, { name, isd: $("#wIsd").value, start: grad - 4, interests: ints.map((i) => i.key),
+      focus: wScope === "all" ? "all" : +$("#wOne").value, who: wWho });
+    // the other children: their own plans, set up when the parent opens them
+    if (many) state.others = [...(state.others || []), ...kids.slice(1).map((k) => Object.assign(fresh(), { pid: uid(), name: k.name, start: k.grad - 4 }))];
+    if (state.who === "self") delete state.others;
+    wBack = null;
     const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
     if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
     state.onboarded = true;
     if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
     syncHeader(); render();
-    const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} you've taken.` : "";
-    if (state.focus !== "all") return toast(`Welcome, ${esc(name)}!${took} Follow the 🧭 Next step card to plan ${isSummer(state.focus) ? "your summer" : GRADE_NAME[state.focus]}.`);
+    const kid = isParent();
+    const hi = kid ? `<b>${esc(name)}</b>'s plan is ready.${state.others?.length ? " Switch children with the menu at the top." : ""}` : `Welcome, ${esc(name)}!`;
+    const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
+    if (state.focus !== "all") return toast(`${hi}${took} Follow the 🧭 Next step card to plan ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
     if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
-    if (!ints.length || added) toast(`Welcome, ${esc(name)}!${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
+    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
   };
   $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
   setupImport();
@@ -1068,7 +1175,17 @@ function init() {
   for (let y = nowYear - 3; y <= nowYear + 4; y++) sy.insertAdjacentHTML("beforeend", `<option value="${y}">${y + 4} (9th grade starts fall ${y})</option>`);
   syncHeader();
 
-  $("#stuName").oninput = (e) => { state.name = e.target.value; $("#hdrSub").textContent = [state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · "); save(); };
+  $("#stuName").oninput = (e) => { state.name = e.target.value; save(); };
+  $("#stuName").onchange = () => { syncHeader(); render(); };
+  $("#kidSel").onchange = (e) => { const v = e.target.value; if (v === "+") { e.target.value = state.pid; addChild(); } else switchTo(v); };
+  $("#btnAddKid").onclick = addChild;
+  $("#btnRmKid").onclick = () => {
+    if (!confirm(`Remove ${kidName(state)}'s plan? This deletes it for good.`)) return;
+    const next = [...state.others].sort((a, b) => pidNum(a) - pidNum(b))[0];
+    state = Object.assign(upgrade(next), { who: "child", others: state.others.filter((p) => p !== next) });
+    chatMsgs = []; syncHeader(); render();
+    if (!state.onboarded) showWelcome("child");
+  };
   if (matchMedia("(hover: none)").matches) $("#planTip").textContent = "Press and hold a course to move it to another year.";
   setupDrag();
   sy.onchange = (e) => { state.start = +e.target.value; render(); };
@@ -1165,7 +1282,15 @@ function init() {
       location.assign("/");
     };
   }
-  $("#btnReset").onclick = () => { if (confirm("Clear the whole plan and start over?")) { state = fresh(); syncHeader(); render(); showWelcome(); } };
+  $("#btnReset").onclick = () => {
+    if (isParent() && state.others?.length) {
+      // a parent with other children: clear only this child's plan
+      if (!confirm(`Clear ${kidName(state)}'s plan and start it over? Your other children's plans stay.`)) return;
+      state = Object.assign(fresh(), { pid: state.pid, name: state.name, start: state.start, who: "child", others: state.others });
+      syncHeader(); render(); return showWelcome("child");
+    }
+    if (confirm("Clear the whole plan and start over?")) { state = fresh(); syncHeader(); render(); showWelcome("new"); }
+  };
   $("#btnExport").onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -1185,7 +1310,7 @@ function init() {
   };
   setupWelcome();
   render();
-  if (!state.onboarded) showWelcome();
+  if (!state.onboarded) showWelcome(isParent() ? "child" : "new");
 }
 
 // ---------- Planning assistant (💬 Ask) ----------
@@ -1285,6 +1410,14 @@ function setupChat() {
 }
 
 function syncHeader() {
+  const kids = isParent() ? kidPlans() : [];
+  $("#kidSel").hidden = !isParent();
+  if (isParent()) $("#kidSel").innerHTML = kids.map((p) => `<option value="${esc(p.pid)}" ${p.pid === state.pid ? "selected" : ""}>${esc(kidName(p))}${p.onboarded ? "" : " (not set up)"}</option>`).join("")
+    + `<option value="+">＋ Add a child</option>`;
+  $("#btnAddKid").hidden = !isParent();
+  $("#btnRmKid").hidden = !(isParent() && kids.length > 1);
+  if (isParent()) $("#btnRmKid").textContent = `✕ Remove ${kidName(state)}'s plan`;
+  $("#stuName").closest("label").firstChild.textContent = isParent() ? "Child's name " : "Your name ";
   $("#stuName").value = state.name || "";
   $("#startYear").value = state.start;
   $("#program").value = state.program;
