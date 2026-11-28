@@ -54,7 +54,9 @@ keep serving the old copy.
   Cancel). Start over clears only the current child when there are others; ⋯ → Remove deletes one child's plan.
   A student account can switch with ⋯ → "Plan for a child": its plan becomes the first child's plan (Cancel undoes it).
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome(mode)`; mode `"new"` or `"child"`): shown while `state.onboarded` is false
-  (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
+  (a new plan, or after Start over). Titled sections: About you (`#wYou`, the user's first name, and who the plan is for),
+  the student (grade; a parent lists children; mode `"child"` asks the child's name), Your plan (district, 4-year or one
+  year), interests (chips, no descriptions) and courses already taken. For a parent the user's name is saved as `parent`. Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
 - **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.

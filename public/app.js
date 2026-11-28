@@ -907,8 +907,7 @@ let wPicked = new Set(); // interest keys; "unsure" = Not sure yet
 
 function renderWelcomeInts() {
   const opt = (key, icon, label, blurb) =>
-    `<button type="button" class="wint ${key === "unsure" ? "unsure" : ""} ${wPicked.has(key) ? "on" : ""}" data-wint="${key}" aria-pressed="${wPicked.has(key)}">
-      <b>${icon} ${esc(label)}</b>${blurb ? `<span>${esc(blurb)}</span>` : ""}</button>`;
+    `<button type="button" class="wint ${wPicked.has(key) ? "on" : ""}" data-wint="${key}" aria-pressed="${wPicked.has(key)}"${blurb ? ` title="${esc(blurb)}"` : ""}>${icon} ${esc(label)}</button>`;
   $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join("") + opt("unsure", "🤔", "Not sure yet", "");
 }
 let wScope = "all";
@@ -930,6 +929,8 @@ let wMode = "new", wWho = null, wKids = [], wBack = null;
 const gradeOpts = () => NOW_GRADES.map((g) => `<option value="${SY_NOW + 13 - g}">${ord(g)} grade${g < 9 ? " (middle school)" : ""}</option>`).join("");
 function readKids() {
   document.querySelectorAll("#wKids .wkid").forEach((row, i) => { wKids[i] = { name: row.querySelector("input").value, grad: +row.querySelector("select").value }; });
+  // the import guesses grades from #wGrad, so it follows the first child's grade
+  if (wKids[0] && $("#wGrad").value !== String(wKids[0].grad)) { $("#wGrad").value = String(wKids[0].grad); $("#wGrad").dispatchEvent(new Event("change")); }
 }
 function renderKids() {
   $("#wKids").innerHTML = wKids.map((k, i) => `<div class="wkid">
@@ -943,23 +944,22 @@ function renderKids() {
 // the welcome page's wording: for the student ("you") or about a child ("Ava")
 function welcomeWords() {
   const forKid = wMode === "child" || wWho === "child";
-  const first = wMode === "new" && wWho === "child" ? (wKids[0]?.name.trim() || "") : $("#wName").value.trim();
+  const many = wMode === "new" && wWho === "child";
+  const first = many ? (wKids[0]?.name.trim() || "") : wMode === "child" ? $("#wName").value.trim() : "";
   const who = first || "your child";
-  $("#wWhoQ").hidden = wMode !== "new";
+  $("#wAbout").hidden = wMode !== "new";
   $("#wRest").hidden = wMode === "new" && !wWho;
-  $("#wKidsQ").hidden = !(wMode === "new" && wWho === "child");
-  $("#wNameQ").hidden = $("#wGradQ").hidden = wMode === "new" && wWho === "child";
-  $("#wTitle").textContent = wMode === "child" ? `🎓 Let's plan ${first ? first + "'s" : "your child's"} high school` : "🎓 Welcome to CourseLocker! Let's plan high school.";
-  $("#wLead").textContent = forKid ? "A few quick questions, then we'll suggest courses that fit your child. You can change any of this later."
-    : "A few quick questions, then we'll suggest courses that fit you. You can change any of this later.";
-  $("#wNameLabel").textContent = forKid ? "Your child's first name" : "What's your name?";
-  $("#wName").placeholder = forKid ? "Child's first name" : "First name";
-  $("#wGradLabel").textContent = forKid ? `What grade is ${who} in now?` : "What grade are you in now?";
+  $("#wKidsQ").hidden = !many;
+  $("#wNameQ").hidden = wMode !== "child";
+  $("#wGradQ").hidden = many;
+  $("#wTitle").textContent = wMode === "child" ? `👋 Let's set up ${first ? first + "'s" : "your child's"} plan` : "👋 Welcome to CourseLocker";
+  $("#wLead").textContent = wMode === "child" ? "Just a few questions about your child." : "Let's get to know you first!";
+  $("#wStuLegend").textContent = many ? (wKids.length > 1 ? "Your children" : "Your child") : forKid ? "Your child" : "Your grade";
+  $("#wGradLabel").innerHTML = (forKid ? `Grade ${esc(first || "they're")}${first ? " is" : ""} in now` : "Grade you're in now") + ' <i class="req">*</i>';
   $("#wIntQ").textContent = forKid ? `What is ${who} interested in?` : "What are you interested in?";
-  const more = wMode === "new" && wWho === "child" ? wKids.slice(1).map((k) => k.name.trim() || "your other child") : [];
+  const more = many ? wKids.slice(1).map((k) => k.name.trim() || "your other child") : [];
   $("#wForKid").hidden = !more.length;
-  if (more.length) $("#wForKid").innerHTML = `The next questions are about <b>${esc(who)}</b>. You'll answer them for <b>${esc(more.join(" and "))}</b> when you open ${more.length > 1 ? "their plans" : "that plan"} from the menu at the top.`;
-  $("#wGo").textContent = forKid ? `Start ${first ? first + "'s" : "the"} plan →` : "Start my plan →";
+  if (more.length) $("#wForKid").innerHTML = `The rest is about <b>${esc(who)}</b>. You'll answer for <b>${esc(more.join(" and "))}</b> when you open ${more.length > 1 ? "their plans" : "that plan"}.`;
   $("#wCancel").hidden = !wBack;
   document.querySelectorAll("[data-who]").forEach((b) => { b.classList.toggle("on", b.dataset.who === wWho); b.setAttribute("aria-checked", b.dataset.who === wWho); });
 }
@@ -970,7 +970,8 @@ function showWelcome(mode = "new", back = null) {
   wKids = [{ name: "", grad: SY_NOW + 4 }];
   renderKids();
   $("#wWhoErr").hidden = $("#wKidsErr").hidden = true;
-  $("#wName").value = state.name || (wWho === "self" ? HOSTED?.name || "" : "");
+  $("#wYou").value = (state.who === "child" ? state.parent : state.name) || HOSTED?.name || "";
+  $("#wName").value = wMode === "child" ? state.name || "" : "";
   $("#wIsd").value = "FISD"; // the only district the planner supports
   // the menu's value is the graduation year; pick the closest grade if the saved one is out of range
   const grads = NOW_GRADES.map((g) => SY_NOW + 13 - g);
@@ -980,18 +981,18 @@ function showWelcome(mode = "new", back = null) {
   $("#wOne").value = String(state.focus === "all" ? gradeNow() : state.focus);
   renderScope();
   wPicked = new Set(state.interests);
-  $("#wNameErr").hidden = $("#wIntErr").hidden = $("#wImpErr").hidden = true;
+  $("#wNameErr").hidden = $("#wYouErr").hidden = $("#wIntErr").hidden = $("#wImpErr").hidden = true;
   impReset();
   renderWelcomeInts();
   welcomeWords();
   $("#welcome").hidden = false;
   $("#welcome").scrollTop = 0;
-  (wMode === "new" && !wWho ? $("#wWho button") : $("#wName")).focus();
+  (wMode === "child" ? $("#wName") : !$("#wYou").value ? $("#wYou") : !wWho ? $("#wWho button") : $("#wGrad")).focus();
 }
 // A parent adds a child later: a new, empty plan; Cancel goes back to the child they were on.
 function addChild() {
   const back = state.pid, wasSelf = !isParent();
-  state = Object.assign(fresh(), { pid: uid(), who: "child", others: [...(state.others || []), planOnly(state)] });
+  state = Object.assign(fresh(), { pid: uid(), who: "child", parent: state.who === "child" ? state.parent : state.name, others: [...(state.others || []), planOnly(state)] });
   syncHeader(); render();
   showWelcome("child", { pid: back, drop: true, wasSelf });
 }
@@ -1001,10 +1002,8 @@ function setupWelcome() {
   $("#wWho").onclick = (e) => {
     const b = e.target.closest("[data-who]"); if (!b) return;
     wWho = b.dataset.who; $("#wWhoErr").hidden = true;
-    if (wWho === "self" && !$("#wName").value) $("#wName").value = HOSTED?.name || "";
-    if (wWho === "child" && $("#wName").value === HOSTED?.name) $("#wName").value = "";
     welcomeWords();
-    (wWho === "child" ? $("#wKids input") : $("#wName")).focus();
+    (wWho === "child" ? $("#wKids input") : $("#wGrad")).focus();
   };
   $("#wKids").oninput = () => { readKids(); $("#wKidsErr").hidden = true; welcomeWords(); };
   $("#wKids").onchange = () => readKids();
@@ -1038,24 +1037,28 @@ function setupWelcome() {
     if (wScope === "one") { state.start = +$("#wGrad").value - 4; $("#wOne").value = String(gradeNow()); $("#wOne").focus(); }
   };
   $("#wName").oninput = () => { $("#wNameErr").hidden = true; welcomeWords(); };
+  $("#wYou").oninput = () => { $("#wYouErr").hidden = true; };
   $("#wForm").onsubmit = (e) => {
     e.preventDefault();
+    const you = $("#wYou").value.trim();
+    if (wMode === "new" && !you) { $("#wYouErr").hidden = false; return $("#wYou").focus(); }
     if (wMode === "new" && !wWho) { $("#wWhoErr").hidden = false; return $("#wWho button").focus(); }
     const many = wMode === "new" && wWho === "child";
     if (many) readKids();
     const kids = many ? wKids.map((k) => ({ name: k.name.trim(), grad: k.grad })) : [];
-    const name = many ? kids[0].name : $("#wName").value.trim();
+    const name = many ? kids[0].name : wMode === "child" ? $("#wName").value.trim() : you;
     const grad = many ? kids[0].grad : +$("#wGrad").value;
     if (many && kids.some((k) => !k.name)) { $("#wKidsErr").hidden = false; return [...document.querySelectorAll("#wKids input")].find((i) => !i.value.trim()).focus(); }
-    $("#wNameErr").hidden = many || !!name;
+    $("#wNameErr").hidden = wMode !== "child" || !!name;
     $("#wIntErr").hidden = wPicked.size > 0;
     if (!name) return $("#wName").focus();
     if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
     Object.assign(state, { name, isd: $("#wIsd").value, start: grad - 4, interests: ints.map((i) => i.key),
       focus: wScope === "all" ? "all" : +$("#wOne").value, who: wWho });
+    if (wMode === "new") { if (wWho === "child") state.parent = you; else delete state.parent; }
     // the other children: their own plans, set up when the parent opens them
-    if (many) state.others = [...(state.others || []), ...kids.slice(1).map((k) => Object.assign(fresh(), { pid: uid(), name: k.name, start: k.grad - 4 }))];
+    if (many) state.others = [...(state.others || []), ...kids.slice(1).map((k) => Object.assign(fresh(), { pid: uid(), name: k.name, start: k.grad - 4, parent: you }))];
     if (state.who === "self") delete state.others;
     wBack = null;
     const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
