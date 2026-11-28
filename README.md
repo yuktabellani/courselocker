@@ -57,7 +57,8 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   required courses (e.g. English I–IV, Algebra II, Government ½, Economics ½).
 - **Five year columns** fill the main screen: Middle School and 9th–12th grade, each with
   **+ Add course** (search by name or an everyday word like "coding"). Optional **Summer**
-  courses sit at the bottom of the year they follow (after 8th–11th grade).
+  courses sit at the bottom of the year they follow (after 8th–11th grade). **Drag a course** to
+  move it to another year or summer (press and hold on a phone).
 - **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
   requirement, and things to check.
 - **💬 Ask**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can

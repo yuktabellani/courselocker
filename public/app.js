@@ -315,23 +315,25 @@ function gpaWeight(c) {
   if (c.lv === "ADV" || c.lv === "GT") return { w: "5.5", why: "Advanced and GT courses are on FISD's 5.5 GPA scale" };
   return { w: "5.0", why: "On-level courses are on FISD's 5.0 GPA scale" + (/^CTE/.test(c.dept) ? ". Some CTE courses count as 5.5; check the FISD course guide" : "") };
 }
-const gpaPill = (c) => { const g = gpaWeight(c); return g ? `<span class="gpa g${g.w.replace(".", "")}" title="${esc(g.why)}">GPA ${g.w}</span>` : ""; };
+const gpaPill = (c, label = "GPA ") => { const g = gpaWeight(c); return g ? `<span class="gpa g${g.w.replace(".", "")}" title="${esc(g.why)}">${label}${g.w}</span>` : ""; };
 function cardHTML(u, inSummer) {
   const { p } = u, c = p.c;
   const first = p.units[0] === u;
   const others = Object.entries(u.alloc).filter(([b]) => b !== u.row);
-  const meta = [`${fmt(u.c)} cr`];
+  // Kept short: the subject it counts toward, credits only when not 1, and a GPA badge only above on-level (5.0).
   const bp = !c.custom && bestPath(c.id);
-  if (gpaWeight(c)) meta.push(gpaPill(c));
-  if (c.lv) meta.push(`<span class="lv">${LV_LABEL[c.lv]}</span>`);
-  if (inSummer) meta.push(`<span class="to">→ ${BUCKET_LABEL[u.row]}</span>`);
+  const g = gpaWeight(c);
+  const meta = [`<span class="subj">${BUCKET_LABEL[u.row]}</span>`];
+  if (u.c !== 1) meta.push(`${u.c === 0.5 ? "½" : fmt(u.c)} cr`);
+  if (c.lv && !c.name.includes(LV_LABEL[c.lv])) meta.push(LV_LABEL[c.lv]);
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
   const warn = first && p.warn.length ? `<span class="wi" title="${esc(p.warn.join("\n"))}">⚠️</span>` : "";
-  return `<div class="card ${first && p.warn.length ? "haswarn" : ""} ${p.e.uid === lastAdded ? "flash" : ""}">
-    <div class="nm" title="${esc(c.name)}">${esc(c.name)}</div>${warn}
-    <button class="x" title="Remove" data-rm="${p.y}:${p.e.uid}">×</button>
-    <div class="meta">${meta.join(" · ")}</div>
-    ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1} of ${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
+  const title = `${c.name}${g ? ` · GPA ${g.w}` : ""}${first ? " · drag to move it to another year" : ""}`;
+  return `<div class="card ${first && p.warn.length ? "haswarn" : ""} ${p.e.uid === lastAdded ? "flash" : ""}" data-drag="${p.y}:${p.e.uid}">
+    <div class="nm" title="${esc(title)}">${warn}${esc(c.name)}</div>
+    <button class="x" title="Remove" aria-label="Remove ${esc(c.name)}" data-rm="${p.y}:${p.e.uid}">×</button>
+    <div class="meta">${meta.join(" · ")}${g && g.w !== "5.0" ? gpaPill(c, "") : ""}</div>
+    ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1}/${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
   </div>`;
 }
 
@@ -349,15 +351,16 @@ function reqStatus(r) {
 function renderTracker() {
   const met = R.reqs.filter((r) => r.ok).length;
   $("#tracker").innerHTML = `
-    <div class="trk-h"><b>Graduation requirements</b><span>${met} of ${R.reqs.length} done · click one to see its courses</span></div>
+    <div class="trk-h"><b>Graduation requirements</b><span>${met} of ${R.reqs.length} done</span></div>
     <div class="trk-list">${R.reqs.map((r) => {
       const st = reqStatus(r);
       const sum = R.P.filter((p) => isSummer(p.y)).flatMap((p) => p.units).filter((u) => u.row === r.k).reduce((s, u) => s + u.c, 0);
       return `<button class="trk ${r.ok ? "ok" : r.got > 0 ? "part" : ""}" data-jump="${r.k}"
           title="${esc(r.label)}: ${fmt(r.got)} of ${fmt(r.need)} credits. ${esc(st.txt)}.${r.subs ? ` Must include ${esc(r.subs.map((x) => x.label).join(", "))}.` : ""}${sum ? ` (incl. ${fmt(sum)} from summer)` : ""}${r.k === "wl" && R.bestLang === CS_LANG ? ". " + esc(r.hint) : ""}">
-        <span class="t1"><span class="nm">${r.label}</span><span class="num">${r.ok ? "✓" : `${fmt(r.got)}/${fmt(r.need)}`}</span></span>
+        <span class="nm">${r.label}${sum ? " ☀️" : ""}</span>
         <span class="bar"><i class="${r.ok ? "done" : ""}" style="width:${Math.min(1, r.got / r.need) * 100}%"></i></span>
-        <span class="t2">${esc(st.txt)}${sum ? " ☀️" : ""}</span>
+        <span class="num">${r.ok ? "✓" : `${fmt(r.got)}/${fmt(r.need)}`}</span>
+        ${!r.ok && st.left <= 0 && st.missing.length ? `<span class="t2">Still needs ${esc(st.missing.join(", "))}</span>` : ""}
       </button>`;
     }).join("")}</div>`;
 }
@@ -378,6 +381,8 @@ function renderGrid() {
   const one = state.focus !== "all", f = state.focus;
   $("#plan").classList.toggle("one", one);
   $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
+  $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
+  $("#hdrSub").textContent = [state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   $("#focusSel").value = String(f);
   const pv = one && prevFocus(f), nx = one && nextFocus(f);
   $("#focusPrev").hidden = !pv; $("#focusNext").hidden = !nx;
@@ -387,16 +392,17 @@ function renderGrid() {
   $("#plan").innerHTML = (one ? [Math.floor(f)] : YEARS).map((y) => {
     const here = units.filter((u) => u.p.y === y).sort((a, b) => ROW_ORDER.indexOf(a.row) - ROW_ORDER.indexOf(b.row));
     let sub, load = "";
-    const now = syStart(y) === SY_NOW ? ` <span class="now">This year</span>` : "";
-    if (y === 8) { sub = `${syLabel(8)} · 8th grade${now}`; load = `<div class="load" title="High school credit courses taken in middle school">HS credit, optional</div>`; }
+    const now = syStart(y) === SY_NOW ? `<span class="now">Now</span>` : "";
+    if (y === 8) { sub = `${syLabel(8)} · 8th grade`; load = `<div class="load" title="High school credit courses taken in middle school">HS credit, optional</div>`; }
     else {
       // School year and periods. Not-yet-full is neutral, not an error color; details stay in the tooltip and "Things to check".
       const yw = R.yearWarn[y];
-      sub = `${syLabel(y)}${now}`;
-      load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</div>`;
+      sub = syLabel(y);
+      load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}"><span>${fmt(yw.cr)} of 8 periods</span>${yw.msg ? "" : "<span>✓</span>"}</div>
+        <div class="bar"><i style="width:${Math.min(1, yw.cr / 8) * 100}%"></i></div>`;
     }
     return `<div class="ycard ${y === 8 ? "ms" : ""}" data-y="${y}">
-      <div class="yhead"><b>${GRADE_NAME[y]}</b>${sub ? `<small>${sub}</small>` : ""}${load}</div>
+      <div class="yhead"><div class="yt"><b>${GRADE_NAME[y]}</b>${now}</div>${sub ? `<small>${sub}</small>` : ""}${load}</div>
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
       <button class="add" data-add="${y}:">+ Add course</button>
@@ -407,10 +413,11 @@ function renderGrid() {
 
 function ringSVG(pct, done) {
   const r = 22, C = 2 * Math.PI * r, off = C * (1 - Math.min(pct, 1));
-  return `<svg class="ring" viewBox="0 0 54 54"><circle cx="27" cy="27" r="${r}" fill="none" stroke="#eef0f3" stroke-width="6"/>
-    <circle cx="27" cy="27" r="${r}" fill="none" stroke="${done ? "#22a356" : "#1f4e9c"}" stroke-width="6" stroke-linecap="round"
+  return `<svg class="ring" viewBox="0 0 54 54"><defs><linearGradient id="ringG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
+    <circle cx="27" cy="27" r="${r}" fill="none" stroke="#e4efec" stroke-width="6"/>
+    <circle cx="27" cy="27" r="${r}" fill="none" stroke="${done ? "#22a356" : "url(#ringG)"}" stroke-width="6" stroke-linecap="round"
       stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 27 27)"/>
-    <text x="27" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#1d2433">${Math.round(Math.min(pct, 1) * 100)}%</text></svg>`;
+    <text x="27" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#12302d">${Math.round(Math.min(pct, 1) * 100)}%</text></svg>`;
 }
 
 // GT courses that include AP courses inside them
@@ -431,10 +438,9 @@ function renderTiles() {
   $("#tiles").innerHTML = `
     <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
       <div><div class="val">${fmt(R.total)} of ${R.totalNeed} credits</div>
-      <div class="sub">${gradDone ? "🎉 Meets every graduation requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div></div>
-    <div class="tile ap"><div class="big">${ap.length}</div><div style="min-width:0"><div class="lbl">AP courses</div>
-      <div class="sub">${ap.length ? plural(apCr, "credit") : "None yet"}</div>
-      ${ap.length ? `<details><summary>See list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>`;
+      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div>
+      <div class="stat" title="${ap.length ? esc(plural(apCr, "AP credit")) : "No AP courses yet"}"><div class="big">${ap.length}</div><div class="lbl">AP</div>
+      ${ap.length ? `<details><summary>List</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>`;
 }
 
 function renderLower() {
@@ -961,6 +967,100 @@ function setupWelcome() {
   setupImport();
 }
 
+// ---------- Drag a course to another year ----------
+// Pointer events, so it works with a mouse (drag) and on touch screens (press and hold, then drag).
+// Dropping on a grade or a summer moves the course there; a full year (8 periods) refuses it, like every add path.
+function setupDrag() {
+  let d = null, justDragged = false;
+  const HOLD_MS = 350;
+  const entryOf = (y, id) => state.years[y].find((x) => x.uid === id);
+  const creditOf = (e) => (e.custom ? +e.custom.credit : BY_ID[e.id]?.credit || 0);
+  const nameOf = (e) => e.custom?.name ?? BY_ID[e.id]?.name ?? "this course";
+  const targetAt = (x, y) => document.elementFromPoint(x, y)?.closest("#plan .ysummer, #plan .ycard") || null;
+  const clearMarks = () => document.querySelectorAll(".drop-ok, .drop-no").forEach((el) => el.classList.remove("drop-ok", "drop-no"));
+
+  function begin() {
+    d.started = true;
+    const r = d.el.getBoundingClientRect();
+    d.dx = d.x - r.left; d.dy = d.y - r.top;
+    const g = d.el.cloneNode(true);
+    g.classList.add("drag-ghost"); g.classList.remove("flash", "dragging"); g.removeAttribute("data-drag");
+    g.style.setProperty("--c", getComputedStyle(d.el).getPropertyValue("--c"));
+    g.style.width = r.width + "px";
+    document.body.appendChild(g);
+    d.ghost = g;
+    document.querySelectorAll(`[data-drag="${d.from}:${d.uid}"]`).forEach((el) => el.classList.add("dragging"));
+    document.body.classList.add("is-dragging");
+    if (navigator.vibrate && d.touch) navigator.vibrate(10);
+    move(d.x, d.y);
+  }
+  function move(x, y) {
+    d.x = x; d.y = y;
+    if (!d.started) return;
+    d.ghost.style.left = x - d.dx + "px"; d.ghost.style.top = y - d.dy + "px";
+    const t = targetAt(x, y);
+    if (t !== d.target) {
+      clearMarks();
+      d.target = t;
+      if (t) { const to = +t.dataset.y; if (to !== d.from) t.classList.add(fits(to, d.credit) ? "drop-ok" : "drop-no"); }
+    }
+    // scroll the page when dragging near the top or bottom edge
+    const edge = 70;
+    if (y < edge) window.scrollBy(0, -14); else if (y > innerHeight - edge) window.scrollBy(0, 14);
+  }
+  function end(drop) {
+    clearTimeout(d.timer);
+    if (d.started) {
+      justDragged = true; setTimeout(() => (justDragged = false), 50);
+      d.ghost.remove();
+      document.querySelectorAll(".dragging").forEach((el) => el.classList.remove("dragging"));
+      document.body.classList.remove("is-dragging");
+      clearMarks();
+      if (drop && d.target) moveEntry(d.from, +d.target.dataset.y, d.uid);
+    }
+    d = null;
+  }
+  function moveEntry(from, to, id) {
+    if (from === to) return;
+    const e = entryOf(from, id); if (!e) return;
+    if (!fits(to, creditOf(e))) return toast(noRoomMsg(to, nameOf(e), creditOf(e)));
+    state.years[from] = state.years[from].filter((x) => x.uid !== id);
+    state.years[to].push(e);
+    lastAdded = id;
+    render();
+    const p = R.P.find((q) => q.e.uid === id);
+    toast(`Moved <b>${esc(nameOf(e))}</b> to ${GRADE_NAME[to]}${p?.warn.length ? ` · ⚠️ ${esc(p.warn[0])}` : ""}`, () => {
+      state.years[to] = state.years[to].filter((x) => x.uid !== id); state.years[from].push(e); lastAdded = id; render();
+    });
+  }
+
+  $("#plan").addEventListener("pointerdown", (ev) => {
+    const el = ev.target.closest(".card[data-drag]");
+    if (!el || ev.target.closest("button, a, summary") || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+    const [from, id] = el.dataset.drag.split(":");
+    const e = entryOf(from, id); if (!e) return;
+    d = { el, from: +from, uid: id, credit: creditOf(e), x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, touch: ev.pointerType !== "mouse", started: false, target: null };
+    if (d.touch) d.timer = setTimeout(() => d && !d.started && begin(), HOLD_MS);
+  });
+  window.addEventListener("pointermove", (ev) => {
+    if (!d) return;
+    const far = Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0);
+    if (!d.started) {
+      if (d.touch) { if (far > 8) end(false); return; } // moved before the hold: it's a scroll
+      if (far < 5) return;
+      d.x = ev.clientX; d.y = ev.clientY; begin();
+    }
+    move(ev.clientX, ev.clientY);
+  });
+  window.addEventListener("pointerup", () => d && end(true));
+  window.addEventListener("pointercancel", () => d && end(false));
+  window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && d) end(false); });
+  // while a course is held on a touch screen, the finger moves it instead of scrolling the page
+  document.addEventListener("touchmove", (ev) => { if (d?.started) ev.preventDefault(); }, { passive: false });
+  document.addEventListener("contextmenu", (ev) => { if (d?.started) ev.preventDefault(); });
+  document.addEventListener("click", (ev) => { if (justDragged) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+}
+
 // ---------- Events ----------
 function init() {
   setupChat();
@@ -968,7 +1068,9 @@ function init() {
   for (let y = nowYear - 3; y <= nowYear + 4; y++) sy.insertAdjacentHTML("beforeend", `<option value="${y}">${y + 4} (9th grade starts fall ${y})</option>`);
   syncHeader();
 
-  $("#stuName").oninput = (e) => { state.name = e.target.value; save(); };
+  $("#stuName").oninput = (e) => { state.name = e.target.value; $("#hdrSub").textContent = [state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · "); save(); };
+  if (matchMedia("(hover: none)").matches) $("#planTip").textContent = "Press and hold a course to move it to another year.";
+  setupDrag();
   sy.onchange = (e) => { state.start = +e.target.value; render(); };
   $("#program").onchange = (e) => { state.program = e.target.value; render(); };
 
