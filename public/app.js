@@ -990,10 +990,10 @@ function showWelcome(mode = "new", back = null) {
 }
 // A parent adds a child later: a new, empty plan; Cancel goes back to the child they were on.
 function addChild() {
-  const back = state.pid;
+  const back = state.pid, wasSelf = !isParent();
   state = Object.assign(fresh(), { pid: uid(), who: "child", others: [...(state.others || []), planOnly(state)] });
   syncHeader(); render();
-  showWelcome("child", { pid: back, drop: true });
+  showWelcome("child", { pid: back, drop: true, wasSelf });
 }
 function setupWelcome() {
   // Asked as the grade they're in now; stored as the graduation year (start = graduation year − 4).
@@ -1011,11 +1011,12 @@ function setupWelcome() {
   $("#wKids").onclick = (e) => { const x = e.target.closest("[data-wkx]"); if (!x) return; readKids(); wKids.splice(+x.dataset.wkx, 1); renderKids(); welcomeWords(); };
   $("#wKidAdd").onclick = () => { readKids(); wKids.push({ name: "", grad: SY_NOW + 4 }); renderKids(); welcomeWords(); [...document.querySelectorAll("#wKids input")].pop().focus(); };
   $("#wCancel").onclick = () => {
-    const { pid, drop } = wBack; wBack = null;
+    const { pid, drop, wasSelf } = wBack; wBack = null;
     const gone = state.pid;
     $("#welcome").hidden = true;
     switchTo(pid);
     if (drop) state.others = state.others.filter((p) => p.pid !== gone);
+    if (wasSelf && !state.others.length) { state.who = "self"; delete state.others; } // changed their mind: back to a student's plan
     syncHeader(); render();
   };
   $("#wGrad").onchange = () => {
@@ -1178,7 +1179,11 @@ function init() {
   $("#stuName").oninput = (e) => { state.name = e.target.value; save(); };
   $("#stuName").onchange = () => { syncHeader(); render(); };
   $("#kidSel").onchange = (e) => { const v = e.target.value; if (v === "+") { e.target.value = state.pid; addChild(); } else switchTo(v); };
-  $("#btnAddKid").onclick = addChild;
+  $("#btnAddKid").onclick = () => {
+    // a student account becoming a parent's: the plan they have now becomes their first child's plan
+    if (!isParent() && !confirm(`Planning for your children? ${state.name ? `This plan (${state.name}) ` : "The plan you have now "}becomes your first child's plan, and you can add more children. Your courses stay as they are.`)) return;
+    addChild();
+  };
   $("#btnRmKid").onclick = () => {
     if (!confirm(`Remove ${kidName(state)}'s plan? This deletes it for good.`)) return;
     const next = [...state.others].sort((a, b) => pidNum(a) - pidNum(b))[0];
@@ -1414,7 +1419,7 @@ function syncHeader() {
   $("#kidSel").hidden = !isParent();
   if (isParent()) $("#kidSel").innerHTML = kids.map((p) => `<option value="${esc(p.pid)}" ${p.pid === state.pid ? "selected" : ""}>${esc(kidName(p))}${p.onboarded ? "" : " (not set up)"}</option>`).join("")
     + `<option value="+">＋ Add a child</option>`;
-  $("#btnAddKid").hidden = !isParent();
+  $("#btnAddKid").textContent = isParent() ? "＋ Add a child" : "👨‍👩‍👧 Plan for a child";
   $("#btnRmKid").hidden = !(isParent() && kids.length > 1);
   if (isParent()) $("#btnRmKid").textContent = `✕ Remove ${kidName(state)}'s plan`;
   $("#stuName").closest("label").firstChild.textContent = isParent() ? "Child's name " : "Your name ";

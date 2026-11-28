@@ -47,6 +47,7 @@ keep serving the old copy.
   sorts by when it was added). Switching (`#kidSel` in the header) swaps the plan on screen with one in `others`.
   A child added at the start, or with "＋ Add a child", is set up when first opened (`showWelcome("child")`, with
   Cancel). Start over clears only the current child when there are others; ⋯ → Remove deletes one child's plan.
+  A student account can switch with ⋯ → "Plan for a child": its plan becomes the first child's plan (Cancel undoes it).
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome(mode)`; mode `"new"` or `"child"`): shown while `state.onboarded` is false
   (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
