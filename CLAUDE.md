@@ -108,8 +108,8 @@ keep serving the old copy.
   (`--brand`, `--brand2`, `--grad`, `--coral`, `--coral2` in `:root`). Header: 🎓 + teal "CourseLocker", and the ⋯ menu's
   button is a coral avatar with the user's initial (`#avatar`). Sidebar: the "Credits planned" card (ring shows 19/26)
   above the coach, a solid teal "Next step" card with translucent quick-pick chips. Course cards show the subject they
-  count toward, credits when not 1, and the level word coloured by GPA (AP / IB coral = 6.0, Advanced / GT teal = 5.5;
-  the key beside the plan title explains it). Name and graduation year are edited in the avatar menu.
+  count toward, credits when not 1, and a GPA badge on every catalog course (custom courses have none). The badge
+  colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go

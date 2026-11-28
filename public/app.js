@@ -347,13 +347,12 @@ function cardHTML(u, inSummer) {
   const { p } = u, c = p.c;
   const first = p.units[0] === u;
   const others = Object.entries(u.alloc).filter(([b]) => b !== u.row);
-  // Kept short: the subject it counts toward, credits only when not 1, and a GPA badge only above on-level (5.0).
+  // Kept short: the subject it counts toward, credits only when not 1, and the GPA badge (5.0 / 5.5 / 6.0).
   const bp = !c.custom && bestPath(c.id);
   const g = gpaWeight(c);
   const meta = [`<span class="subj">${BUCKET_LABEL[u.row]}</span>`];
   if (u.c !== 1) meta.push(`${u.c === 0.5 ? "½" : fmt(u.c)} cr`);
-  if (c.lv && (c.lv === "AP" || c.lv === "IB" || !c.name.includes(LV_LABEL[c.lv])))
-    meta.push(`<span class="lv ${g?.w === "6.0" ? "g60" : ""}" title="${esc(g ? `GPA ${g.w}: ${g.why}` : "")}">${LV_LABEL[c.lv]}</span>`);
+  if (c.lv && !c.name.includes(LV_LABEL[c.lv])) meta.push(`<span class="lv">${LV_LABEL[c.lv]}</span>`);
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
   const warn = !first ? "" : p.warn.length ? `<button class="wi" data-appr="${p.y}:${p.e.uid}" title="${esc(p.warn.join("\n"))}\n\nClick if your counselor approved it" aria-label="Warnings for ${esc(c.name)}">⚠️</button>` : "";
   if (first && p.e.appr) meta.push(`<button class="apprd" data-appr="${p.y}:${p.e.uid}" title="${esc("Approved by your counselor" + (p.e.appr.note ? ": " + p.e.appr.note : ""))}">✓ Approved</button>`);
@@ -362,7 +361,7 @@ function cardHTML(u, inSummer) {
     <div class="nm" title="${esc(title)}">${warn}${esc(c.name)}</div>
     ${c.custom && first ? `<button class="ed" title="Edit" aria-label="Edit ${esc(c.name)}" data-edit="${p.y}:${p.e.uid}">✎</button>` : ""}
     <button class="x" title="Remove" aria-label="Remove ${esc(c.name)}" data-rm="${p.y}:${p.e.uid}">×</button>
-    <div class="meta">${meta.join(" · ")}</div>
+    <div class="meta">${meta.join(" · ")}${gpaPill(c, "")}</div>
     ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1}/${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
   </div>`;
 }
