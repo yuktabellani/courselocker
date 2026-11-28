@@ -69,7 +69,9 @@ keep serving the old copy.
   Chem/IPC/Physics), SS 4 (WG, WH, USH, Gov ½, Econ ½), WL 2 (same language), FA 1, PE 1,
   Tech 1, Speech ½, Health ½, Electives 4. Foundation plan: 25 credits (Math 3, Sci 3, Electives 5).
 - 5 EOC exams: English I, English II, Algebra I, Biology, US History.
-- Class load: 8 periods in 9th–10th; at least 6 credits in 11th–12th.
+- Class load: 8 periods in 9th–10th; at least 6 credits in 11th–12th. FISD's day has 8 periods, so
+  9th–12th are capped at 8 (credits = periods): `fits()` / `MAX_PERIODS` in app.js blocks every add path
+  (picker, Course ideas, import). Middle school and summer aren't capped.
 - CS I, CS I Adv, CS III Adv, AP CSP and AP CSA can count for up to 2 World Language credits.
 - GT: GT Humanities I = English I Advanced (9th); GT Humanities II = AP World History (10th);
   GT American Studies = AP Lang + AP US History (11th, 2 credits); GT AP Government (12th).

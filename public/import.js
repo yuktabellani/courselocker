@@ -189,8 +189,10 @@ function impApply() {
   const start = impStart();
   const rows = impRows.filter((r) => r.on).map((r) => ({ ...r, gr: r.g ?? impGrade(r, start) }));
   if (rows.some((r) => !r.gr)) { impRender(); return "Pick a grade for each course you're keeping, or untick it."; }
-  rows.forEach((r) => addCourse(r.id, r.gr));
-  return rows.length;
+  const full = new Set(); let added = 0;
+  rows.forEach((r) => { if (addCourse(r.id, r.gr)) added++; else if (!fits(r.gr, BY_ID[r.id].credit)) full.add(GRADE_NAME[r.gr]); });
+  if (full.size) setTimeout(() => toast(`Some courses didn't fit: ${[...full].join(", ")} already had all 8 periods. Check those years.`), 4600);
+  return added;
 }
 function impReset() { impRows = []; impMissed = []; impStatus(""); $("#impReview").innerHTML = ""; $("#impPaste").hidden = true; $("#impText").value = ""; }
 

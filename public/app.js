@@ -425,17 +425,32 @@ function renderLower() {
 }
 
 // ---------- adding & toast ----------
+// FISD runs an 8-period day, so a school year (9th-12th) holds at most 8 periods. A course takes as many
+// periods as its credits (a 2-credit CTEC block takes 2; two ½-credit semester courses share one).
+// Middle school and summer are outside the high-school day and aren't limited here.
+const MAX_PERIODS = 8;
+const limited = (y) => y >= 9 && y <= 12 && Number.isInteger(y);
+const periodsUsed = (y) => state.years[y].reduce((s, e) => s + (courseOf(e)?.credit || 0), 0);
+const openPeriods = (y) => Math.max(0, MAX_PERIODS - periodsUsed(y));
+const fits = (y, credit) => !limited(y) || periodsUsed(y) + credit <= MAX_PERIODS + 1e-9;
+const noRoomMsg = (y, name, credit) => openPeriods(y)
+  ? `${GRADE_NAME[y]} has ${plural(openPeriods(y), "open period")}, and <b>${esc(name)}</b> needs ${fmt(credit)}. Remove a course first.`
+  : `${GRADE_NAME[y]} is full: all ${MAX_PERIODS} periods are used. Remove a course to add <b>${esc(name)}</b>.`;
+
 function addEntry(y, entry, quiet) {
+  const credit = entry.custom ? +entry.custom.credit : BY_ID[entry.id]?.credit || 0;
+  if (!fits(y, credit)) { toast(noRoomMsg(y, entry.custom?.name ?? BY_ID[entry.id]?.name ?? "this course", credit)); return false; }
   entry.uid = uid();
   state.years[y].push(entry);
   lastAdded = entry.uid;
   render();
-  if (quiet) return;
+  if (quiet) return true;
   const p = R.P.find((q) => q.e.uid === entry.uid);
   const rows = [...new Set(p.units.map((u) => R.reqs.find((r) => r.k === u.row).label))].join(" + ");
   toast(`Added <b>${esc(p.c.name)}</b> to ${GRADE_NAME[y]} → ${esc(rows)}`, () => {
     state.years[y] = state.years[y].filter((x) => x.uid !== entry.uid); render();
   });
+  return true;
 }
 let toastT;
 function toast(html, undo) {
@@ -445,10 +460,13 @@ function toast(html, undo) {
   if (undo) $("#undoBtn").onclick = () => { undo(); t.hidden = true; };
   clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 4500);
 }
+/** Adds without a toast. Returns true if added; false if unknown, already planned, or the year has no room. */
 function addCourse(id, y) {
-  if (!BY_ID[id]) return;
-  if (!BY_ID[id].rep && R.P.some((p) => p.c.id === id)) return;
+  if (!BY_ID[id]) return false;
+  if (!BY_ID[id].rep && R.P.some((p) => p.c.id === id)) return false;
+  if (!fits(y, BY_ID[id].credit)) return false;
   state.years[y].push({ uid: uid(), id });
+  return true;
 }
 const forMyClass = (c) => !c.cls || c.cls === state.start + 4;
 const eligible = (c, y) => forMyClass(c) && (y === 8 ? c.ms : isSummer(y) ? SUMMER_IDS.has(c.id) && gradeOf(y) >= c.gmin && gradeOf(y) <= c.gmax : y >= c.gmin && y <= c.gmax);
@@ -544,7 +562,7 @@ function renderPicker() {
   if (mine.length) groups["⭐ Recommended for your interests"] = mine;
   list.forEach((c) => (groups[c.dept] ||= []).push(c));
   $("#pickList").innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([d, cs]) => `<h4>${esc(d)}</h4>` + cs.map((c) => {
-    const dis = inPlan.has(c.id) && !c.rep;
+    const planned = inPlan.has(c.id) && !c.rep, noRoom = !planned && !fits(pickYear, c.credit), dis = planned || noRoom;
     const fills = fillsNeed(c);
     const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
     return `<div class="opt ${dis ? "dis" : ""}" data-id="${c.id}">
@@ -557,7 +575,7 @@ function renderPicker() {
         ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
         ${c.pre.length ? `<div class="note">Usually taken after: ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</div>` : ""}
       </div>
-      <div class="r">${plural(c.credit, "credit")}<br>Gr ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}${dis ? "<br><b>In plan</b>" : ""}</div>
+      <div class="r">${plural(c.credit, "credit")}<br>Gr ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}${planned ? "<br><b>In plan</b>" : noRoom ? "<br><b>Not enough open periods</b>" : ""}</div>
     </div>`;
   }).join("")).join("") : `<p style="padding:20px;color:var(--muted)">No courses match. Try clearing a filter, or add your own below.</p>`;
 }
@@ -657,13 +675,16 @@ function init() {
   $("#recs").onclick = (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.int) { const k = t.dataset.int; state.interests = state.interests.includes(k) ? state.interests.filter((x) => x !== k) : [...state.interests, k]; }
-    if (t.dataset.radd) { const [id, g] = t.dataset.radd.split(":"); addCourse(id, +g); }
+    if (t.dataset.radd) { const [id, g] = t.dataset.radd.split(":"); if (!addCourse(id, +g) && !fits(+g, BY_ID[id].credit)) toast(noRoomMsg(+g, BY_ID[id].name, BY_ID[id].credit)); }
     if (t.dataset.rpath) {
       const [k, pi] = t.dataset.rpath.split(":");
+      const full = [];
       INTERESTS.find((i) => i.key === k).paths[+pi].steps.forEach((st) => {
         if (st.ids.some((id) => R.P.some((p) => p.c.id === id) || state.years[st.g].some((e) => e.id === id))) return;
-        addCourse(st.ids[0], st.g); R = evaluate();
+        if (!addCourse(st.ids[0], st.g) && !fits(st.g, BY_ID[st.ids[0]].credit)) full.push(GRADE_NAME[st.g]);
+        R = evaluate();
       });
+      if (full.length) toast(`Skipped ${full.join(", ")}: no open periods left. Remove a course there to add it.`);
     }
     render();
   };
