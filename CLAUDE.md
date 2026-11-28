@@ -77,7 +77,8 @@ keep serving the old copy.
   before the first one with courses count as taken. In the full view such a plan first asks for those years'
   courses (`fullPlanSteps`).
 - **Adding courses**: the per-year picker dialog
-  (`openPicker`, `renderPicker`; `#pickPre` hides courses whose prerequisites aren't in an earlier year; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
+  (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
+  "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 
 ## Rules taken from the FISD guides (don't change without a source)

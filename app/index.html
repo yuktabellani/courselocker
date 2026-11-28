@@ -124,9 +124,10 @@
   .focussel{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;align-self:center}
   .ysh small{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px}
   .ysh small.over{color:var(--warn);font-weight:600}
-  .pwhen{display:flex;gap:6px;flex-wrap:wrap}
-  .pwhen button{font-size:13px;padding:5px 12px;border-radius:999px}
-  .pwhen button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand);font-weight:600}
+  .pwhen{display:inline-flex;align-self:flex-start;gap:2px;background:#f1f3f6;border-radius:10px;padding:3px}
+  .pwhen[hidden]{display:none}
+  .pwhen button{font-size:13px;padding:5px 14px;border:0;border-radius:8px;background:none;color:#4b5563}
+  .pwhen button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.12)}
   .tracker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .trk-h{display:flex;flex-direction:column;gap:1px;margin:0 2px 8px}
   .trk-h b{font-size:14px}
@@ -193,6 +194,7 @@
   .chip.cnt{background:var(--brand2);color:var(--brand)}
   .chip.el{background:#f1f2f4;color:#596273}
   .chip.need{background:var(--okbg);color:var(--ok);font-weight:600}
+  .chip.later{background:#f3f4f6;color:#6b7280;font-weight:600}
   .chip.sun{background:#fff3cd;color:#8a5a00}
   .chip.star{background:#fde8f1;color:#9d174d}
   .disclaimer{font-size:11.5px;color:var(--faint);max-width:1500px;margin:0 auto;padding:0 24px 24px}
@@ -200,13 +202,26 @@
   /* ---------- dialogs ---------- */
   dialog{border:0;border-radius:14px;padding:0;width:min(880px,96vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
   dialog::backdrop{background:rgba(15,23,42,.45)}
-  .mhead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
-  .mhead .row[hidden]{display:none}
-  .mhead .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .mhead h3{margin:0;font-size:16px;flex:1}
-  .mhead input[type=search]{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
-  .mhead select{padding:7px;border:1px solid var(--line);border-radius:8px}
-  .mhead label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
+  .mhead{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+  .mhead .row{display:flex;gap:8px;align-items:center}
+  .mhead h3{margin:0;font-size:17px;flex:1}
+  .pclose{border:0;background:none;font-size:18px;line-height:1;padding:6px 8px;color:var(--muted);border-radius:8px}
+  .pclose:hover{background:#f1f3f6;color:var(--ink)}
+  .psearch{display:flex;gap:8px}
+  .psearch input{flex:1;min-width:0;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:10px;font-size:14px;
+    background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa1ad' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center}
+  .psearch input:focus{outline:2px solid #bcd0f2;border-color:var(--brand)}
+  .psearch select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px}
+  .psubj{display:flex;flex-wrap:wrap;gap:6px}
+  .psubj button{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;background:#fff;color:#374151;white-space:nowrap}
+  .psubj button:hover{border-color:#b9c3d3}
+  .psubj button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .popts{display:flex;gap:16px;flex-wrap:wrap}
+  .popts label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+  .psum{font-size:12px;color:#8a5a00;background:#fff8e6;border-radius:8px;padding:6px 10px}
+  .psum[hidden]{display:none}
+  .mempty{padding:28px 20px;text-align:center;color:var(--muted)}
+  .mempty button{margin-top:10px}
   .mlist{overflow:auto;max-height:calc(90vh - 150px);padding:6px 10px 12px}
   .mlist h4{margin:12px 6px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
   .opt{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
@@ -355,31 +370,22 @@
 
 <dialog id="picker">
   <div class="mhead">
-    <div class="row"><h3 id="pickTitle">Add a course</h3><button id="pickClose">Close</button></div>
-    <div class="row">
-      <input type="search" id="pickSearch" placeholder="Search courses… (e.g. Spanish, AP, robotics)">
-      <select id="pickCounts">
-        <option value="">Counts toward: anything</option><option value="eng">English</option><option value="math">Math</option>
-        <option value="sci">Science</option><option value="ss">Social Studies</option><option value="wl">World Language</option>
-        <option value="fa">Fine Arts</option><option value="pe">Physical Education</option><option value="tech">Technology Apps</option>
-        <option value="speech">Speech / Prof. Communication</option><option value="health">Health</option><option value="elective">Electives only</option>
-      </select>
-      <select id="pickDept"></select>
-      <select id="pickLv">
+    <div class="row"><h3 id="pickTitle">Add a course</h3><button id="pickClose" class="pclose" aria-label="Close">✕</button></div>
+    <div class="pwhen" id="pickWhen" role="tablist" aria-label="School year or summer"></div>
+    <div class="psearch">
+      <input type="search" id="pickSearch" placeholder="Search by name or topic: robotics, Spanish, AP…" aria-label="Search courses">
+      <select id="pickLv" aria-label="Level">
         <option value="">Any level</option><option value="REG">On-level</option><option value="ADV">Advanced / GT</option>
         <option value="AP">AP</option><option value="DC">Dual Credit</option><option value="IB">IB</option>
       </select>
     </div>
-    <div class="pwhen" id="pickWhen" role="tablist" aria-label="School year or summer"></div>
-    <div class="row" id="pickSummerRow" hidden>
-      <span class="hint" style="margin:0">☀️ FISD summer school is online: up to 1 credit (2 semester courses) a summer. Every course needs counselor approval and counts in GPA.</span>
+    <div class="psubj" id="pickSubj" role="radiogroup" aria-label="Subject"></div>
+    <input type="hidden" id="pickCounts">
+    <div class="popts">
+      <label><input type="checkbox" id="pickNeeded"> Only what I still need</label>
+      <label><input type="checkbox" id="pickAll"> <span id="pickAllTxt">Show courses I can't take yet</span></label>
     </div>
-    <div class="row">
-      <label><input type="checkbox" id="pickNeeded"> Only courses that fill a requirement I still need</label>
-      <label><input type="checkbox" id="pickGrade" checked> <span id="pickGradeTxt">Only courses open to this grade</span></label>
-      <label title="Prerequisites must be in an earlier year of your plan"><input type="checkbox" id="pickPre" checked> <span id="pickPreTxt">Only courses I have the prerequisites for</span></label>
-      <label id="pickSumLbl"><input type="checkbox" id="pickSum"> <span id="pickSumTxt">☀️ Only summer courses</span></label>
-    </div>
+    <div class="psum" id="pickSummerRow" hidden>☀️ FISD summer school is online: up to 1 credit a summer. Every course needs counselor approval and counts in GPA.</div>
   </div>
   <div class="mlist" id="pickList"></div>
   <div class="custom">
@@ -461,6 +467,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=38"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
