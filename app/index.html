@@ -24,8 +24,8 @@
 
   /* ---------- header ---------- */
   header{background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(12px);-webkit-backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;position:sticky;top:0;z-index:5}
-  header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:center;gap:8px}
-  header h1 .logo{width:30px;height:30px;border-radius:10px;background:var(--grad);box-shadow:0 4px 12px rgba(15,118,110,.28);display:grid;place-items:center;font-size:16px}
+  header h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--brand)}
+  header h1 .logo{font-size:19px;line-height:1}
   .hsub{font-size:13px;color:var(--muted);white-space:nowrap}
   header > button{padding:7px 14px}
   .field{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
@@ -36,6 +36,8 @@
   .menu > summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:#fff;font-size:15px;line-height:1.2}
   .menu > summary::-webkit-details-marker{display:none}
   .menu[open] > summary{background:var(--chip)}
+  .menu > summary.avatar{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--coral);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(249,115,98,.35)}
+  .menu[open] > summary.avatar,.menu > summary.avatar:hover{background:#ef5f4d}
   .menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:250px;display:flex;flex-direction:column;z-index:10}
   .menu .pop button{border:0;text-align:left;padding:8px 10px;border-radius:7px}
   .menu .pop button:hover{background:var(--chip)}
@@ -52,7 +54,6 @@
   /* ---------- summary tiles ---------- */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tiles .tile{grid-column:1/-1}
-  @media (max-width:1100px){.tiles{grid-template-columns:2fr 1fr}.tiles .tile{grid-column:auto}}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0;box-shadow:var(--shadow)}
   .tile .stat{margin-left:auto;text-align:right;padding-left:12px;border-left:1px solid var(--line)}
   .tile .stat .big{font-size:20px;color:var(--ap)}
@@ -65,7 +66,8 @@
   .tile details{font-size:12px;margin-top:3px}
   .tile summary{cursor:pointer;color:var(--brand)}
   .tile ul{margin:4px 0 0;padding-left:16px;max-height:140px;overflow:auto}
-  .ring{width:54px;height:54px;flex:none}
+  .ring{width:58px;height:58px;flex:none}
+  .tile .val{font-size:15px;font-weight:700}
   .dots{display:flex;gap:4px;margin-top:5px}
   .dots i{width:10px;height:10px;border-radius:50%;background:#dfe3e9}
   .dots i.ok{background:#22a356}
@@ -80,6 +82,7 @@
   .sec-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 2px 0}
   .sec-h h2{font-size:22px;margin:0;color:var(--ink);letter-spacing:-.02em}
   .sec-h .sec-tip{font-size:12.5px;color:var(--muted)}
+  .gpakey .kl{color:var(--brand)}.gpakey .kl.g60{color:var(--ap)}
   .gpakey{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:help}
   @media (max-width:700px){.gpakey{margin-left:0;white-space:normal;flex-wrap:wrap}}
 
@@ -93,6 +96,8 @@
   .ycard.ms{background:#f8fbfa;border-style:dashed}
   .yhead{padding:0 2px 6px;margin-bottom:2px}
   .yhead .yt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .yhead .yp{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+  .yhead .yp.full{color:var(--ok)}
   .yhead b{font-size:16px;letter-spacing:-.01em}
   .yhead small{color:var(--muted);font-size:12px;display:block}
   .yhead .now{background:var(--coral2);color:#b4361f;font-weight:600;font-size:10.5px;padding:1px 7px;border-radius:999px;white-space:nowrap}
@@ -111,26 +116,34 @@
 
   /* ---------- requirement tracker ---------- */
   /* coach: the next step, at the top of the sidebar (above the plan on narrow screens) */
-  .coach{background:linear-gradient(135deg,#e9f6f3 0%,#f1f9f7 100%);border:1px solid #c7e6e0;border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:7px}
-  .coach.done{background:var(--okbg);border-color:#bfe5cc}
-  .coach .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
-  .coach .ch span{color:var(--muted);font-size:12px}
-  .coach .ct{font-weight:700;font-size:15.5px}
-  .coach .cy{color:var(--brand);font-weight:600;font-size:13.5px;white-space:nowrap}
-  .coach .cw{color:#374151;font-size:13px;line-height:1.45}
+  .coach{background:linear-gradient(135deg,#0f766e 0%,#14a090 100%);color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(15,118,110,.25)}
+  .coach .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .coach .ch b{font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;opacity:.85}
+  .coach .ch span{font-size:11.5px;opacity:.75}
+  .coach .ct{font-weight:700;font-size:16px;line-height:1.3}
+  .coach .cw{color:rgba(255,255,255,.85);font-size:12.5px;line-height:1.45}
   .coach .ccats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .coach .ccat{text-align:left;padding:6px 9px;border-radius:9px;background:#fff;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .coach .ccat{text-align:left;padding:6px 9px;border-radius:10px;background:rgba(255,255,255,.14);border:0;color:#fff;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .coach .ccat:hover{background:rgba(255,255,255,.24)}
   .coach .ccat b{font-size:12.5px;font-weight:600}
-  .coach .ccat span{font-size:11px;color:var(--muted)}
-  .coach .ccat.req{border-color:#e7c27d;background:#fffaf0}
-  .coach .ccat.req span{color:var(--warn)}
+  .coach .ccat span{font-size:11px;opacity:.8}
+  .coach .ccat.req{box-shadow:inset 0 0 0 1px rgba(255,214,140,.8)}
   .coach .copts{display:flex;flex-wrap:wrap;gap:6px}
-  .coach .copts .rc{background:#fff}
-  .coach .cfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .coach .cfoot button{font-size:13px}
-  .coach button.link{background:none;border:0;color:var(--muted);text-decoration:underline;padding:0;cursor:pointer}
+  .coach .copts .rc{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px}
+  .coach .copts .rc:hover{background:rgba(255,255,255,.3)}
+  .coach .cfoot{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:2px}
+  .coach .cfoot button{font-size:13px;background:#fff;color:var(--brand);border:0;font-weight:600}
+  .coach .cfoot button.primary{background:#fff;color:var(--brand);box-shadow:none}
+  .coach button.link{background:none!important;border:0;color:rgba(255,255,255,.85)!important;text-decoration:underline;padding:0;cursor:pointer;font-weight:400!important}
+  /* finished: a lighter card */
+  .coach.done{background:var(--okbg);color:var(--ink);box-shadow:none;border:1px solid #bfe5cc}
+  .coach.done .ch b{text-transform:none;letter-spacing:0;font-size:14px;opacity:1}
+  .coach.done .cw{color:#374151}
+  .coach.done .cfoot button{border:1px solid var(--line)}
+  .coach.done .cfoot button.primary{background:var(--grad);color:#fff}
+  .coach.done button.link{color:var(--muted)!important}
   .ycard.coach-on{border-color:#5fb8ab;box-shadow:0 0 0 3px #d7efea}
-  @media (max-width:1100px){.side{display:contents}#coach{order:-1}.mainplan{order:0}.side > :not(#coach){order:1}}
+  @media (max-width:1100px){.side{display:contents}#tiles{order:-2}#coach{order:-1}.mainplan{order:0}.side > :not(#coach):not(#tiles){order:1}}
   .plan.one{grid-template-columns:minmax(0,560px)}
   .ysummer.coach-on{outline:2px solid var(--brand);outline-offset:2px}
   .focusnav{align-self:center;font-size:12.5px}
@@ -183,14 +196,15 @@
   .trk .t2{grid-column:1/-1;font-size:11px;color:var(--warn);margin:-4px 0 0 15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   /* ---------- course cards ---------- */
-  .card{--c:#94a3b8;border:1px solid var(--line);border-radius:10px;padding:7px 9px 7px 12px;background:#fff;position:relative;font-size:12.5px;
-    box-shadow:inset 3px 0 0 var(--c),var(--shadow);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s,transform .15s,opacity .15s}
-  .card:hover{box-shadow:inset 3px 0 0 var(--c),0 4px 12px rgba(18,48,45,.08);border-color:#cfe0dc}
+  .card{--c:#94a3b8;border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px;background:#fff;position:relative;font-size:12.5px;
+    box-shadow:inset 4px 0 0 var(--c),var(--shadow);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:box-shadow .15s,transform .15s,opacity .15s}
+  .card:hover{box-shadow:inset 4px 0 0 var(--c),0 4px 12px rgba(18,48,45,.08);border-color:#cfe0dc}
   .card .nm{font-weight:600;padding-right:18px;line-height:1.3}
   .card .meta{font-size:11.5px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
   .card .meta .subj{color:var(--c);font-weight:600}
   .card .meta .gpa{margin-left:auto}
-  .card .meta .lv{color:var(--ap);font-weight:600}
+  .card .meta .lv{color:var(--brand);font-weight:600;cursor:help}
+  .card .meta .lv.g60{color:var(--ap)}
   /* weighted GPA scale: 5.0 on-level, 5.5 advanced, 6.0 AP/IB (and Dual Credit from the Class of 2030) */
   .gpa{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;cursor:help;border:1px solid}
   .gpa.g50{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
@@ -437,7 +451,7 @@
   <button id="btnChat" class="chatbtn">💬 Ask</button>
   <button class="primary" id="btnRecs">⭐ Course ideas</button>
   <details class="menu" id="moreMenu">
-    <summary title="More options">⋯</summary>
+    <summary class="avatar" id="avatar" title="Menu" aria-label="Menu">⋯</summary>
     <div class="pop">
       <label>Your name <input id="stuName" placeholder="Your name"></label>
       <label>Class of <select id="startYear"></select></label>
@@ -470,12 +484,12 @@
   <div class="layout">
     <section class="mainplan" aria-labelledby="planTitle">
       <div class="sec-h"><h2 id="planTitle">Your 4-year plan</h2><button id="focusPrev" class="sm focusnav" hidden></button><select id="focusSel" class="focussel" aria-label="Which years to show"></select><button id="focusNext" class="sm focusnav" hidden></button><span class="sec-tip" id="planTip">Drag a course to move it to another year.</span>
-        <span class="gpakey" title="FISD weighted GPA scale. Courses without a badge are on-level (5.0).">GPA weight: <span class="gpa g55">5.5</span> Advanced / GT <span class="gpa g60">6.0</span> AP / IB · others 5.0</span></div>
+        <span class="gpakey" title="FISD weighted GPA scale">GPA: <b class="kl">Advanced / GT</b> 5.5 · <b class="kl g60">AP / IB</b> 6.0 · others 5.0</span></div>
       <div class="plan" id="plan"></div>
     </section>
     <aside class="side" aria-label="Graduation progress">
-      <div id="coach" aria-live="polite"></div>
       <div class="tiles" id="tiles"></div>
+      <div id="coach" aria-live="polite"></div>
       <div class="tracker" id="tracker"></div>
       <div id="lower"></div>
     </aside>
@@ -645,6 +659,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>

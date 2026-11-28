@@ -350,7 +350,8 @@ function cardHTML(u, inSummer) {
   const g = gpaWeight(c);
   const meta = [`<span class="subj">${BUCKET_LABEL[u.row]}</span>`];
   if (u.c !== 1) meta.push(`${u.c === 0.5 ? "½" : fmt(u.c)} cr`);
-  if (c.lv && !c.name.includes(LV_LABEL[c.lv])) meta.push(LV_LABEL[c.lv]);
+  if (c.lv && (c.lv === "AP" || c.lv === "IB" || !c.name.includes(LV_LABEL[c.lv])))
+    meta.push(`<span class="lv ${g?.w === "6.0" ? "g60" : ""}" title="${esc(g ? `GPA ${g.w}: ${g.why}` : "")}">${LV_LABEL[c.lv]}</span>`);
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
   const warn = first && p.warn.length ? `<span class="wi" title="${esc(p.warn.join("\n"))}">⚠️</span>` : "";
   const title = `${c.name}${g ? ` · GPA ${g.w}` : ""}${first ? " · drag to move it to another year" : ""}`;
@@ -358,7 +359,7 @@ function cardHTML(u, inSummer) {
     <div class="nm" title="${esc(title)}">${warn}${esc(c.name)}</div>
     ${c.custom && first ? `<button class="ed" title="Edit" aria-label="Edit ${esc(c.name)}" data-edit="${p.y}:${p.e.uid}">✎</button>` : ""}
     <button class="x" title="Remove" aria-label="Remove ${esc(c.name)}" data-rm="${p.y}:${p.e.uid}">×</button>
-    <div class="meta">${meta.join(" · ")}${g && g.w !== "5.0" ? gpaPill(c, "") : ""}</div>
+    <div class="meta">${meta.join(" · ")}</div>
     ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1}/${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
   </div>`;
 }
@@ -409,6 +410,8 @@ function renderGrid() {
   $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
+  const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
+  $("#avatar").textContent = me.trim()[0]?.toUpperCase() || "⋯";
   $("#focusSel").value = String(f);
   const pv = one && prevFocus(f), nx = one && nextFocus(f);
   $("#focusPrev").hidden = !pv; $("#focusNext").hidden = !nx;
@@ -418,14 +421,14 @@ function renderGrid() {
   $("#plan").innerHTML = (one ? [Math.floor(f)] : YEARS).map((y) => {
     const here = units.filter((u) => u.p.y === y).sort((a, b) => ROW_ORDER.indexOf(a.row) - ROW_ORDER.indexOf(b.row));
     let sub, load = "";
-    const now = syStart(y) === SY_NOW ? `<span class="now">Now</span>` : "";
+    let now = syStart(y) === SY_NOW ? `<span class="now">Now</span>` : "";
     if (y === 8) { sub = `${syLabel(8)} · 8th grade`; load = `<div class="load" title="High school credit courses taken in middle school">HS credit, optional</div>`; }
     else {
       // School year and periods. Not-yet-full is neutral, not an error color; details stay in the tooltip and "Things to check".
       const yw = R.yearWarn[y];
       sub = syLabel(y);
-      load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}"><span>${fmt(yw.cr)} of 8 periods</span>${yw.msg ? "" : "<span>✓</span>"}</div>
-        <div class="bar"><i style="width:${Math.min(1, yw.cr / 8) * 100}%"></i></div>`;
+      load = `<div class="bar" title="${esc(yw.msg || "Full schedule")}"><i style="width:${Math.min(1, yw.cr / 8) * 100}%"></i></div>`;
+      now += `<span class="yp ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</span>`;
     }
     return `<div class="ycard ${y === 8 ? "ms" : ""}" data-y="${y}">
       <div class="yhead"><div class="yt"><b>${GRADE_NAME[y]}</b>${now}</div>${sub ? `<small>${sub}</small>` : ""}${load}</div>
@@ -439,11 +442,11 @@ function renderGrid() {
 
 function ringSVG(pct, done) {
   const r = 22, C = 2 * Math.PI * r, off = C * (1 - Math.min(pct, 1));
-  return `<svg class="ring" viewBox="0 0 54 54"><defs><linearGradient id="ringG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
+  return `<svg class="ring" viewBox="0 0 54 54" role="img" aria-label="${fmt(R.total)} of ${R.totalNeed} credits"><defs><linearGradient id="ringG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs>
     <circle cx="27" cy="27" r="${r}" fill="none" stroke="#e4efec" stroke-width="6"/>
     <circle cx="27" cy="27" r="${r}" fill="none" stroke="${done ? "#22a356" : "url(#ringG)"}" stroke-width="6" stroke-linecap="round"
       stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 27 27)"/>
-    <text x="27" y="31" text-anchor="middle" font-size="12" font-weight="700" fill="#12302d">${Math.round(Math.min(pct, 1) * 100)}%</text></svg>`;
+    <text x="27" y="31" text-anchor="middle" font-weight="700" fill="#12302d"><tspan font-size="13">${fmt(R.total)}</tspan><tspan font-size="8" fill="#5b7472">/${R.totalNeed}</tspan></text></svg>`;
 }
 
 // GT courses that include AP courses inside them
@@ -463,8 +466,8 @@ function renderTiles() {
   const ap = apList(), apCr = ap.reduce((s, x) => s + x.cr, 0);
   $("#tiles").innerHTML = `
     <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
-      <div><div class="val">${fmt(R.total)} of ${R.totalNeed} credits</div>
-      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div>
+      <div><div class="val">Credits planned</div>
+      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go on the ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div>
       <div class="stat" title="${ap.length ? esc(plural(apCr, "AP credit")) : "No AP courses yet"}"><div class="big">${ap.length}</div><div class="lbl">AP</div>
       ${ap.length ? `<details><summary>List</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>`;
 }
@@ -611,7 +614,7 @@ function fullPlanSteps() {
   if (!(firstHS > 9 && firstHS !== Infinity)) return coachSteps();
   const past = [9, 10, 11].filter((y) => y < Math.floor(firstHS) && !state.years[y].length);
   return [
-    ...past.map((y) => ({ key: "past:" + y, y, order: -1, title: `Add the courses you took in ${GRADE_NAME[y]}`, bucket: "", opts: [],
+    ...past.map((y) => ({ key: "past:" + y, y, order: -1, title: "Add the courses you already took", bucket: "", opts: [],
       why: `Your plan starts in ${GRADE_NAME[Math.floor(firstHS)]}. Add what you already took in ${GRADE_NAME[y]} so the graduation checks count those credits.` })),
     ...coachSteps().filter((st) => !past.includes(st.y)),
   ];
@@ -654,12 +657,12 @@ function renderCoach() {
   }
   document.querySelector(`${isSummer(s.y) ? ".ysummer" : ".ycard"}[data-y="${s.y}"]`)?.classList.add("coach-on");
   $("#coach").innerHTML = `<div class="coach">
-    <div class="ch"><b>🧭 Next step</b><span>${(() => { const n = steps.filter((x) => x.y === s.y).length, g = isSummer(s.y) ? "this summer" : GRADE_NAME[s.y]; const opt = f === 8 || (f !== "all" && isSummer(f)); return n === 1 ? `Last ${opt ? "idea" : "step"} for ${g}` : `${n} ${opt ? "ideas" : "steps left"} for ${g}`; })()}</span></div>
-    <div class="ct">${esc(s.title)} <span class="cy">→ ${GRADE_NAME[s.y]}</span></div>
+    <div class="ch"><b>Next step</b><span>${(() => { const n = steps.filter((x) => x.y === s.y).length, g = isSummer(s.y) ? "this summer" : GRADE_NAME[s.y]; const opt = f === 8 || (f !== "all" && isSummer(f)); return n === 1 ? `Last ${opt ? "idea" : "step"} for ${g}` : `${n} ${opt ? "ideas" : "steps left"} for ${g}`; })()}</span></div>
+    <div class="ct">${esc(s.title)} for ${s.y === 8 ? "middle school" : `${isSummer(s.y) ? "the " : ""}${esc(GRADE_NAME[s.y].toLowerCase())}`}</div>
     <div class="cw">${esc(s.why)}</div>
     ${s.cats ? `<div class="ccats">${s.cats.map((c) => `<button class="ccat ${c.req ? "req" : ""}" data-cmore="${s.y}:${c.b}:${c.lv || ""}:${c.q || ""}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("")}</div>
       ${s.opts.length ? `<div class="cw">Quick picks:</div>` : ""}` : ""}
-    ${s.opts.length ? `<div class="copts">${s.opts.map((c) => `<button class="rc" data-cadd="${c.id}:${s.y}" title="${esc(c.note || c.name)}">+ ${esc(c.name)}</button>`).join("")}</div>`
+    ${s.opts.length ? `<div class="copts">${s.opts.map((c) => `<button class="rc" data-cadd="${c.id}:${s.y}" title="Add ${esc(c.name)}${c.note ? " · " + esc(c.note) : ""}">${esc(c.name)}</button>`).join("")}</div>`
       : !fits(s.y, 0.5) ? `<div class="cw">${GRADE_NAME[s.y]} has no open periods. Remove a course there to make room.</div>` : ""}
     <div class="cfoot"><button data-cmore="${s.y}:${s.bucket}">${(() => { const l = R.reqs.find((r) => r.k === s.bucket && r.k !== "elective")?.label;
       return s.cats || !l ? (s.opts.length || s.cats ? "See all courses" : "Choose a course") : s.opts.length ? `See all ${l} courses` : `Choose a ${l} course`; })()}</button>
@@ -1161,7 +1164,7 @@ function setupWelcome() {
     const kid = isParent();
     const hi = kid ? `<b>${esc(name)}</b>'s plan is ready.${state.others?.length ? " Switch children with the menu at the top." : ""}` : `Welcome, ${esc(name)}!`;
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
-    if (state.focus !== "all") return toast(`${hi}${took} Follow the 🧭 Next step card to plan ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
+    if (state.focus !== "all") return toast(`${hi}${took} Follow the Next step card to plan ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
     if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
     if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
   };

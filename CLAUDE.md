@@ -104,10 +104,12 @@ keep serving the old copy.
 - **Moving courses** (`setupDrag` in app.js): drag a course card (`data-drag="year:uid"`) onto another grade or summer;
   on touch screens, press and hold first. Pointer events, not HTML5 drag and drop, so it works on phones. A drop goes
   through `fits()` like every add path, and shows a toast with Undo.
-- **Look**: "Ocean" palette, teal with a coral accent (`--brand`, `--brand2`, `--grad`, `--coral`, `--coral2` in `:root`;
-  AP and 6.0 GPA are coral); course cards show only the
-  subject they count toward, credits when not 1, and a GPA badge only for 5.5 / 6.0 (a key beside the plan title says
-  others are 5.0). Name and graduation year are edited in the ⋯ menu (shown as text in the header).
+- **Look**: matches the landing page's phone mock-up (`lib/landing.js`). "Ocean" palette, teal with a coral accent
+  (`--brand`, `--brand2`, `--grad`, `--coral`, `--coral2` in `:root`). Header: 🎓 + teal "CourseLocker", and the ⋯ menu's
+  button is a coral avatar with the user's initial (`#avatar`). Sidebar: the "Credits planned" card (ring shows 19/26)
+  above the coach, a solid teal "Next step" card with translucent quick-pick chips. Course cards show the subject they
+  count toward, credits when not 1, and the level word coloured by GPA (AP / IB coral = 6.0, Advanced / GT teal = 5.5;
+  the key beside the plan title explains it). Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
