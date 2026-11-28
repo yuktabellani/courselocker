@@ -38,10 +38,17 @@ const nowYear = new Date().getFullYear();
 let state = load() || fresh();
 function fresh() {
   return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, program:"DLA", endorse:"MD",
-    years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
+    onboarded: false, years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
 }
 function load() { try { return upgrade(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
-function upgrade(s) { if (s && s.years) { ALL_Y.forEach((y) => (s.years[y] ||= [])); s.interests ||= []; } return s; }
+function upgrade(s) {
+  if (s && s.years) {
+    ALL_Y.forEach((y) => (s.years[y] ||= [])); s.interests ||= [];
+    // plans from before the welcome page: skip it if they already have a name or courses
+    if (typeof s.onboarded !== "boolean") s.onboarded = !!s.name || ALL_Y.some((y) => s.years[y].length);
+  }
+  return s;
+}
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 let uidN = Date.now();
 const uid = () => (uidN++).toString(36);
@@ -596,6 +603,57 @@ function renderPicker() {
   }).join("")).join("") : `<p style="padding:20px;color:var(--muted)">No courses match. Try clearing a filter, or add your own below.</p>`;
 }
 
+// ---------- welcome (onboarding) page ----------
+// Shown on a fresh plan: name, graduation year and interests. It fills the same state the header
+// and the Course ideas dialog use, then opens Course ideas for the chosen interests.
+const START_YEARS = Array.from({ length: 8 }, (_, i) => nowYear - 3 + i); // same range as the "Class of" menu
+let wPicked = new Set(); // interest keys; "unsure" = Not sure yet
+
+function renderWelcomeInts() {
+  const opt = (key, icon, label, blurb) =>
+    `<button type="button" class="wint ${key === "unsure" ? "unsure" : ""} ${wPicked.has(key) ? "on" : ""}" data-wint="${key}" aria-pressed="${wPicked.has(key)}">
+      <b>${icon} ${esc(label)}</b>${blurb ? `<span>${esc(blurb)}</span>` : ""}</button>`;
+  $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join("") + opt("unsure", "🤔", "Not sure yet", "");
+}
+function showWelcome() {
+  $("#wName").value = state.name || "";
+  $("#wGrad").value = state.start + 4;
+  $("#wGrad").onchange();
+  wPicked = new Set(state.interests);
+  $("#wNameErr").hidden = $("#wIntErr").hidden = true;
+  renderWelcomeInts();
+  $("#welcome").hidden = false;
+  $("#welcome").scrollTop = 0;
+  $("#wName").focus();
+}
+function setupWelcome() {
+  $("#wGrad").innerHTML = START_YEARS.map((y) => `<option value="${y + 4}">${y + 4}</option>`).join("");
+  $("#wGrad").onchange = () => { $("#wGradHint").textContent = `9th grade starts in fall ${$("#wGrad").value - 4}.`; };
+  $("#wInts").onclick = (e) => {
+    const k = e.target.closest("[data-wint]")?.dataset.wint; if (!k) return;
+    if (k === "unsure") wPicked = wPicked.has("unsure") ? new Set() : new Set(["unsure"]);
+    else { wPicked.delete("unsure"); wPicked.has(k) ? wPicked.delete(k) : wPicked.add(k); }
+    $("#wIntErr").hidden = true;
+    renderWelcomeInts();
+  };
+  $("#wName").oninput = () => ($("#wNameErr").hidden = true);
+  $("#wForm").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("#wName").value.trim();
+    $("#wNameErr").hidden = !!name;
+    $("#wIntErr").hidden = wPicked.size > 0;
+    if (!name) return $("#wName").focus();
+    if (!wPicked.size) return $("#wInts").querySelector("button").focus();
+    const ints = INTERESTS.filter((i) => wPicked.has(i.key));
+    Object.assign(state, { name, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key), onboarded: true });
+    if (ints.length) state.endorse = ints[0].endorse; // goal follows the first interest; changeable in the header
+    $("#welcome").hidden = true;
+    syncHeader(); render();
+    if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
+    else toast(`Welcome, ${esc(name)}! Click ⭐ Course ideas anytime to explore by interest.`);
+  };
+}
+
 // ---------- Events ----------
 function init() {
   const sy = $("#startYear");
@@ -693,7 +751,7 @@ function init() {
   $("#moreMenu").addEventListener("click", (e) => { if (e.target.closest(".pop button")) $("#moreMenu").open = false; });
   document.addEventListener("click", (e) => { if (!e.target.closest("#moreMenu")) $("#moreMenu").open = false; });
   $("#btnPrint").onclick = () => window.print();
-  $("#btnReset").onclick = () => { if (confirm("Clear the whole plan and start over?")) { state = fresh(); syncHeader(); render(); } };
+  $("#btnReset").onclick = () => { if (confirm("Clear the whole plan and start over?")) { state = fresh(); syncHeader(); render(); showWelcome(); } };
   $("#btnExport").onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -707,11 +765,13 @@ function init() {
     try {
       const s = JSON.parse(await f.text());
       if (!s.years) throw 0;
-      state = upgrade(Object.assign(fresh(), s)); syncHeader(); render();
+      state = upgrade(Object.assign(fresh(), s, { onboarded: s.onboarded ?? undefined })); syncHeader(); render();
     } catch { alert("That file doesn't look like a saved plan."); }
     e.target.value = "";
   };
+  setupWelcome();
   render();
+  if (!state.onboarded) showWelcome();
 }
 function syncHeader() {
   $("#stuName").value = state.name || "";

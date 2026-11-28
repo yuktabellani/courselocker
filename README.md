@@ -23,6 +23,8 @@ computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan*
 
 ## What it does
 
+- **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
+  in the header and opens Course ideas for those interests.
 - **Requirement tracker** for the 26-credit Distinguished + Endorsement plan (or the
   25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
   Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the

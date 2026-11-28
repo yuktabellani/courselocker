@@ -221,7 +221,29 @@
   .rx{margin-top:10px;font-size:12px}
   .rx b{display:block;margin-bottom:4px;color:var(--muted)}
 
+  /* welcome (onboarding) page */
+  #welcome{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:48px 16px}
+  #welcome[hidden]{display:none}
+  .wcard{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 40px rgba(15,23,42,.08);width:min(720px,100%);padding:28px 32px 26px}
+  .wcard h2{margin:0;font-size:24px;color:var(--brand)}
+  .wcard .lead{margin:6px 0 22px;color:var(--muted)}
+  .wq{margin-bottom:20px}
+  .wq > label,.wq > .wl{display:block;font-weight:600;margin-bottom:6px}
+  .wq input,.wq select{width:100%;max-width:320px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
+  .wq input:focus,.wq select:focus{outline:2px solid #bcd0f2;border-color:var(--brand)}
+  .wq .hint{margin-top:5px}
+  .wints{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+  .wint{text-align:left;padding:10px 12px;border-radius:10px;display:flex;flex-direction:column;gap:3px}
+  .wint b{font-weight:600}
+  .wint span{font-size:12px;color:var(--muted)}
+  .wint.on{background:var(--brand2);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+  .wint.unsure{justify-content:center}
+  .werr{color:var(--bad);font-size:13px;margin-top:6px}
+  .wfoot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:8px}
+  .wfoot button{font-size:15px;padding:9px 20px}
+
   @media print{
+    #welcome{display:none!important}
     @page{size:landscape;margin:10mm}
     header .spacer ~ *,.smini .add,.card .x,.noprint{display:none!important}
     header{position:static;border-bottom:2px solid #000}
@@ -336,8 +358,31 @@
   <div class="rbody" id="recs"></div>
 </dialog>
 
+<section id="welcome" hidden aria-labelledby="wTitle">
+  <form class="wcard" id="wForm" novalidate>
+    <h2 id="wTitle">🎓 Welcome! Let's plan high school.</h2>
+    <p class="lead">Three quick questions, then we'll suggest courses that fit you. You can change any of this later.</p>
+    <div class="wq">
+      <label for="wName">What's your name?</label>
+      <input id="wName" autocomplete="given-name" placeholder="First name" maxlength="60">
+      <div class="werr" id="wNameErr" hidden>Please enter your name.</div>
+    </div>
+    <div class="wq">
+      <label for="wGrad">What year do you graduate?</label>
+      <select id="wGrad"></select>
+      <div class="hint" id="wGradHint"></div>
+    </div>
+    <div class="wq">
+      <div class="wl" id="wIntLabel">What are you interested in? <span class="hint" style="font-weight:400">Pick one or more.</span></div>
+      <div class="wints" id="wInts" role="group" aria-labelledby="wIntLabel"></div>
+      <div class="werr" id="wIntErr" hidden>Pick at least one, or choose “Not sure yet”.</div>
+    </div>
+    <div class="wfoot"><button class="primary" type="submit">Start my plan →</button></div>
+  </form>
+</section>
+
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
