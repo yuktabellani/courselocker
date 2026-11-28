@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My High School Plan · Frisco ISD</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#6b7280; --faint:#9aa1ad; --line:#e6e8ec;
+    --brand:#1f4e9c; --brand2:#eef3fc; --ok:#15803d; --okbg:#ecf8f0; --warn:#b45309; --warnbg:#fff7eb;
+    --bad:#b42318; --chip:#f1f3f6; --sun:#fffaf0; --sunline:#f3e3bd; --ap:#5b3aa8; --apbg:#f2edfc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:6px 12px;color:var(--ink)}
+  button:hover{border-color:#c5cbd5}
+  button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+  button.primary:hover{background:#18407f}
+  button.ghost{border-color:transparent;background:transparent}
+  button.ghost:hover{background:var(--chip)}
+  button.sm{font-size:12px;padding:3px 9px}
+  select,input{font:inherit;color:var(--ink)}
+
+  /* ---------- header ---------- */
+  header{background:#fff;border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;font-weight:700;color:var(--brand);white-space:nowrap}
+  .field{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  .field input,.field select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+  .field input{width:150px}
+  header .spacer{flex:1}
+  .menu{position:relative}
+  .menu > summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 11px;background:#fff;font-size:15px;line-height:1.2}
+  .menu > summary::-webkit-details-marker{display:none}
+  .menu[open] > summary{background:var(--chip)}
+  .menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:250px;display:flex;flex-direction:column;z-index:10}
+  .menu .pop button{border:0;text-align:left;padding:8px 10px;border-radius:7px}
+  .menu .pop button:hover{background:var(--chip)}
+  .menu .pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+  .menu .pop label{font-size:12px;color:var(--muted);padding:6px 10px 2px;display:flex;flex-direction:column;gap:4px}
+  .menu .pop select{border:1px solid var(--line);border-radius:7px;padding:5px}
+
+  main{padding:18px 24px;display:flex;flex-direction:column;gap:16px;max-width:1500px;margin:0 auto}
+
+  /* ---------- summary tiles ---------- */
+  .tiles{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:12px}
+  @media (max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0}
+  .tile .big{font-size:24px;font-weight:750;line-height:1}
+  .tile .lbl{font-size:12px;color:var(--muted)}
+  .tile .val{font-weight:650}
+  .tile .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .tile.ap .big{color:var(--ap)}
+  .tile details{font-size:12px;margin-top:3px}
+  .tile summary{cursor:pointer;color:var(--brand)}
+  .tile ul{margin:4px 0 0;padding-left:16px;max-height:140px;overflow:auto}
+  .ring{width:54px;height:54px;flex:none}
+  .dots{display:flex;gap:4px;margin-top:5px}
+  .dots i{width:10px;height:10px;border-radius:50%;background:#dfe3e9}
+  .dots i.ok{background:#22a356}
+
+  /* ---------- quick search ---------- */
+  .quick{position:relative;background:#fff;border:2px solid #cfdaf0;border-radius:12px;padding:6px 10px 6px 14px;display:flex;align-items:center;gap:10px}
+  .quick:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px rgba(31,78,156,.1)}
+  .quick .qi{font-size:16px}
+  .quick input[type=search]{flex:1;border:0;outline:0;font-size:15px;padding:8px 0;min-width:0;background:transparent}
+  .qres{position:absolute;left:-2px;right:-2px;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.14);z-index:20;max-height:440px;overflow:auto;padding:6px}
+  .qr{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px}
+  .qr.act,.qr:hover{background:var(--brand2)}
+  .qr .l{min-width:0;cursor:pointer;flex:1}
+  .qr .nm{font-weight:600}
+  .qr .nm mark{background:#fff1b8;border-radius:3px;padding:0 1px}
+  .qr .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;font-size:11.5px;color:var(--muted);align-items:center}
+  .qr .yrs{display:flex;gap:4px;flex:none}
+  .qr .yrs button{font-size:12px;padding:3px 8px;min-width:36px}
+  .qr .yrs button.def{border-color:var(--brand);color:var(--brand);font-weight:650}
+  .qr .yrs button.sun{background:var(--sun);border-color:var(--sunline)}
+  .qr .in{font-size:12px;color:var(--ok);font-weight:600;white-space:nowrap}
+  .qfoot{font-size:11.5px;color:var(--faint);padding:6px 10px 2px;border-top:1px solid var(--line);margin-top:4px}
+  .qempty{padding:14px;color:var(--muted);font-size:13px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:9px 16px;border-radius:10px;font-size:13.5px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .toast button{margin-left:10px;background:transparent;color:#9cc0ff;border:0;padding:0;font-weight:650}
+  .card.flash{animation:flash 1.6s ease}
+  @keyframes flash{0%,40%{box-shadow:0 0 0 3px #ffd54d}100%{box-shadow:none}}
+
+  /* ---------- section titles ---------- */
+  .sec-h{display:flex;align-items:baseline;gap:10px;margin:2px 2px -6px}
+  .sec-h h2{font-size:15px;margin:0}
+  .sec-h span{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- year cards ---------- */
+  .plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+  @media (max-width:1100px){.plan{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){.plan{grid-template-columns:1fr}}
+  .ycard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:180px}
+  .ycard.ms{background:#fbfbfd;border-style:dashed}
+  .yhead{padding:0 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}
+  .yhead b{font-size:14.5px;display:block}
+  .yhead small{color:var(--muted);font-size:12px}
+  .yhead .load{font-size:12px;margin-top:2px;color:var(--ok)}
+  .yhead .load.warn{color:var(--warn)}
+  .ylist{display:flex;flex-direction:column;gap:6px;flex:1}
+  .ycard .empty{font-size:12px;color:var(--faint);padding:6px 2px}
+  .ycard .add{margin-top:auto;border:1px dashed #c9d3e3;background:transparent;color:var(--brand);font-size:12.5px}
+  .ycard .add:hover{background:var(--brand2)}
+  .bar{height:4px;background:#eef0f3;border-radius:3px;overflow:hidden}
+  .bar i{display:block;height:100%;background:#f0a640;border-radius:3px;transition:width .25s}
+  .bar i.done{background:#22a356}
+
+  /* ---------- requirement tracker ---------- */
+  .tracker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .trk-h{display:flex;gap:10px;align-items:baseline;margin:0 2px 8px}
+  .trk-h b{font-size:14px}
+  .trk-h span{font-size:12px;color:var(--muted)}
+  .trk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .trk{display:flex;flex-direction:column;gap:4px;text-align:left;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:#fff;min-width:0}
+  .trk:hover{border-color:#b9c6dd;background:#fafcff}
+  .trk .t1{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+  .trk .nm{font-weight:650;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trk .num{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .trk .t2{font-size:11px;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trk.ok{background:#f5fbf7;border-color:#cfe9d8}
+  .trk.ok .num,.trk.ok .t2{color:var(--ok)}
+  .trk:not(.ok):not(.part) .t2{color:var(--bad)}
+
+  /* ---------- course cards ---------- */
+  .card{border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:7px;padding:5px 8px;background:#fff;position:relative;font-size:12.5px}
+  .card .nm{font-weight:560;padding-right:30px;line-height:1.25}
+  .card .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .card .meta .lv{color:var(--ap);font-weight:600}
+  .card .x{position:absolute;top:3px;right:3px;border:0;background:none;color:var(--faint);padding:0 4px;font-size:15px;line-height:1;opacity:0}
+  .card:hover .x{opacity:1}
+  .card .x:hover{color:var(--bad)}
+  .card .wi{position:absolute;top:3px;right:20px;font-size:12px;cursor:help}
+  .card.haswarn{background:var(--warnbg);border-color:#f2d3a6}
+  .row-eng .card{border-left-color:#2563eb}.row-math .card{border-left-color:#7c3aed}.row-sci .card{border-left-color:#059669}
+  .row-ss .card{border-left-color:#b45309}.row-wl .card{border-left-color:#db2777}.row-fa .card{border-left-color:#e11d48}
+  .row-pe .card{border-left-color:#0891b2}.row-tech .card{border-left-color:#4f46e5}.row-speech .card{border-left-color:#ca8a04}
+  .row-health .card{border-left-color:#16a34a}.row-elective .card{border-left-color:#94a3b8}
+
+  /* ---------- summer section ---------- */
+  .summer{background:var(--sun);border:1px solid var(--sunline);border-radius:12px;padding:14px}
+  .summer .shead{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:10px}
+  .summer .shead h2{font-size:15px;margin:0}
+  .summer .shead span{font-size:12.5px;color:var(--muted)}
+  .sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:900px){.sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.sgrid{grid-template-columns:1fr}}
+  .smini{background:#fff;border:1px solid var(--sunline);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;min-height:110px}
+  .smini h3{font-size:13.5px;margin:0;display:flex;justify-content:space-between;align-items:baseline}
+  .smini h3 small{font-weight:500;color:var(--muted);font-size:12px}
+  .card .meta .to{color:var(--brand)}
+  .smini .add{margin-top:auto;border:1px dashed #e6cf96;background:transparent;color:#8a5a00;font-size:12.5px}
+  .smini .add:hover{background:#fff6dc}
+  .smini .empty{font-size:12px;color:var(--faint)}
+
+  /* ---------- lower panels ---------- */
+  .lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .panel h3{margin:0 0 8px;font-size:15px}
+  .end{padding:7px 0;border-top:1px solid var(--line)}
+  .end:first-of-type{border-top:0}
+  .end .nm{font-weight:600;display:flex;gap:7px;align-items:center}
+  .end .how{font-size:12px;color:var(--muted);margin:2px 0 0 25px}
+  .ic{width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;color:#fff;flex:none}
+  .ic.ok{background:#22a356}.ic.no{background:#d0d5dd}.ic.part{background:#f0a640}
+  .warnlist{margin:0;padding-left:18px;color:var(--warn);font-size:12.5px}
+  .warnlist li{margin:2px 0}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .chip{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--chip);color:#3b4557;white-space:nowrap}
+  .chip.lv{background:var(--apbg);color:var(--ap)}
+  .chip.cnt{background:var(--brand2);color:var(--brand)}
+  .chip.el{background:#f1f2f4;color:#596273}
+  .chip.need{background:var(--okbg);color:var(--ok);font-weight:600}
+  .chip.sun{background:#fff3cd;color:#8a5a00}
+  .chip.star{background:#fff3cd;color:#8a5a00}
+  .disclaimer{font-size:11.5px;color:var(--faint);max-width:1500px;margin:0 auto;padding:0 24px 24px}
+
+  /* ---------- dialogs ---------- */
+  dialog{border:0;border-radius:14px;padding:0;width:min(880px,96vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(15,23,42,.45)}
+  .mhead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+  .mhead .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mhead h3{margin:0;font-size:16px;flex:1}
+  .mhead input[type=search]{flex:1;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+  .mhead select{padding:7px;border:1px solid var(--line);border-radius:8px}
+  .mhead label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
+  .mlist{overflow:auto;max-height:calc(90vh - 150px);padding:6px 10px 12px}
+  .mlist h4{margin:12px 6px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .opt{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+  .opt:hover{background:var(--brand2);border-color:#cdd9f2}
+  .opt.dis{opacity:.45;cursor:not-allowed}
+  .opt .l{min-width:0}
+  .opt .nm{font-weight:560}
+  .opt .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+  .opt .note{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .opt .r{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right}
+  .custom{border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+  .custom input,.custom select{padding:6px 8px;border:1px solid var(--line);border-radius:7px}
+
+  /* recommendations dialog */
+  #recsDlg{width:min(1100px,96vw)}
+  .rbody{overflow:auto;max-height:calc(90vh - 120px);padding:12px 16px 16px}
+  .ints{display:flex;flex-wrap:wrap;gap:6px}
+  .int{border-radius:999px;padding:5px 12px;font-size:13px}
+  .int.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .goalnudge{background:#fff6dc;border:1px solid #f5dd9b;border-radius:8px;padding:7px 10px;margin:10px 0 0;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
+  .rcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe}
+  .rcard .rt{display:flex;gap:6px;align-items:center;font-size:14px;flex-wrap:wrap}
+  .rpath{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .rpt{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:4px}
+  .rpt small{font-weight:400;color:var(--muted);margin-left:4px}
+  .rstep{display:flex;gap:8px;align-items:flex-start;margin:3px 0}
+  .rstep .g{flex:none;width:34px;font-size:12px;color:var(--muted);padding-top:3px}
+  .rstep > div,.rx > div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .rc{font-size:12px;padding:3px 8px;border-radius:999px;border:1px dashed #9db3dc;background:#fff;color:var(--brand)}
+  .rc:hover{background:var(--brand2)}
+  .rc.in{border:1px solid #bfe3cb;background:var(--okbg);color:var(--ok)}
+  .rc small{opacity:.75}
+  .or{font-size:11px;color:var(--muted)}
+  .rx{margin-top:10px;font-size:12px}
+  .rx b{display:block;margin-bottom:4px;color:var(--muted)}
+
+  @media print{
+    @page{size:landscape;margin:10mm}
+    header .spacer ~ *,.smini .add,.card .x,.noprint{display:none!important}
+    header{position:static;border-bottom:2px solid #000}
+    body{background:#fff;font-size:11px}
+    main{padding:6px 0}
+    .plan{grid-template-columns:repeat(5,1fr)}
+    .ycard .add,.ycard .empty{display:none}
+    .trk-h span{display:none}
+    .card,.rh,.smini{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 My High School Plan</h1>
+  <label class="field">Name <input id="stuName" placeholder="Your name"></label>
+  <label class="field">Class of <select id="startYear"></select></label>
+  <label class="field">Endorsement goal
+    <select id="endorse">
+      <option value="MD">Multidisciplinary</option><option value="STEM">STEM</option>
+      <option value="BI">Business &amp; Industry</option><option value="PS">Public Service</option>
+      <option value="AH">Arts &amp; Humanities</option>
+    </select>
+  </label>
+  <div class="spacer"></div>
+  <button class="primary" id="btnRecs">⭐ Course ideas</button>
+  <details class="menu" id="moreMenu">
+    <summary title="More options">⋯</summary>
+    <div class="pop">
+      <button id="btnPrint">🖨 Print plan</button>
+      <button id="btnExport">💾 Save plan to a file</button>
+      <button id="btnImport">📂 Open a saved plan</button>
+      <hr>
+      <label>Graduation program
+        <select id="program">
+          <option value="DLA">Distinguished + Endorsement (26 credits, default)</option>
+          <option value="FHSP">Foundation only (25 credits, needs approval)</option>
+        </select>
+      </label>
+      <hr>
+      <button id="btnReset" style="color:var(--bad)">↺ Start over</button>
+    </div>
+  </details>
+  <input type="file" id="fileIn" accept=".json" hidden>
+</header>
+
+<main>
+  <div class="tiles" id="tiles"></div>
+  <div class="tracker" id="tracker"></div>
+
+  <div class="quick" id="quick">
+    <span class="qi">🔍</span>
+    <input id="qs" type="search" autocomplete="off" placeholder="Search for any course to add (e.g. AP Biology, Spanish, robotics, debate)">
+    <label class="field">Add to <select id="qYear"></select></label>
+    <div class="qres" id="qres" hidden></div>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <div class="sec-h"><h2>School-year plan</h2><span>Each course shows which requirement it counts toward.</span></div>
+  <div class="plan" id="plan"></div>
+
+  <section class="summer" id="summer"></section>
+
+  <div class="lower" id="lower"></div>
+</main>
+<p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
+
+<dialog id="picker">
+  <div class="mhead">
+    <div class="row"><h3 id="pickTitle">Add a course</h3><button id="pickClose">Close</button></div>
+    <div class="row">
+      <input type="search" id="pickSearch" placeholder="Search courses… (e.g. Spanish, AP, robotics)">
+      <select id="pickCounts">
+        <option value="">Counts toward: anything</option><option value="eng">English</option><option value="math">Math</option>
+        <option value="sci">Science</option><option value="ss">Social Studies</option><option value="wl">World Language</option>
+        <option value="fa">Fine Arts</option><option value="pe">Physical Education</option><option value="tech">Technology Apps</option>
+        <option value="speech">Speech / Prof. Communication</option><option value="health">Health</option><option value="elective">Electives only</option>
+      </select>
+      <select id="pickDept"></select>
+      <select id="pickLv">
+        <option value="">Any level</option><option value="REG">On-level</option><option value="ADV">Advanced / GT</option>
+        <option value="AP">AP</option><option value="DC">Dual Credit</option><option value="IB">IB</option>
+      </select>
+    </div>
+    <div class="row" id="pickSummerRow" hidden>
+      <span class="hint" style="margin:0">☀️ Summer courses need counselor pre-approval. Prerequisite courses must be finished by July 15.</span>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="pickNeeded"> Only courses that fill a requirement I still need</label>
+      <label><input type="checkbox" id="pickGrade" checked> <span id="pickGradeTxt">Only courses open to this grade</span></label>
+    </div>
+  </div>
+  <div class="mlist" id="pickList"></div>
+  <div class="custom">
+    <b>Not listed?</b> Add your own:
+    <input id="cName" placeholder="Course name" size="22">
+    <select id="cCredit"><option>1</option><option>0.5</option><option>2</option><option>3</option></select>
+    <select id="cCounts">
+      <option value="">Elective</option><option value="eng">English</option><option value="math">Math</option>
+      <option value="sci">Science</option><option value="ss">Social Studies</option><option value="wl">World Language</option>
+      <option value="fa">Fine Arts</option><option value="pe">PE</option><option value="health">Health</option>
+      <option value="tech">Technology</option><option value="speech">Speech</option>
+    </select>
+    <button class="primary" id="cAdd">Add</button>
+  </div>
+</dialog>
+
+<dialog id="recsDlg">
+  <div class="mhead">
+    <div class="row"><h3>⭐ Course ideas based on your interests</h3><button id="recsClose">Done</button></div>
+  </div>
+  <div class="rbody" id="recs"></div>
+</dialog>
+
+<script src="courses.js?v=14"></script>
+<script src="interests.js?v=7"></script>
+<script src="app.js?v=14"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# CLAUDE.md: FISD 4-Year High School Planner
+
+Static web app (no framework, no build, no dependencies). Open `index.html`, or serve the
+folder with `python3 -m http.server 8765` (configured in `.claude/launch.json` as "planner").
+
+## Architecture
+
+Scripts load in this order: `courses.js` → `interests.js` → `app.js`. Script tags carry a
+`?v=N` cache-buster; **bump it in `index.html` whenever you edit a JS file**, or browsers
+keep serving the old copy.
+
+### courses.js
+- `COURSES`: rows of `[id, name, credit, department, "gmin-gmax", counts, extras]`.
+  - `counts`: requirement buckets the course can fill, `|`-separated, optional `:cap`
+    (e.g. `"fa|pe:0.5"`). Buckets: `eng math sci ss wl fa pe tech speech health`. Empty = elective.
+  - `extras`: `t` tags (used by required-course checks and prerequisites), `pre` (any one of
+    these tags must be in an earlier year), `lv` (AP/IB/DC/ADV/GT), `eoc`, `p` pathway(s),
+    `L3` (level 3/4 pathway course), `lang`, `rep` (repeatable), `ms` (allowed in middle
+    school), `parts` (credit split across subjects, e.g. Collin EDGE), `note`,
+    `cls` (only for one graduating class, e.g. UNT NOW! = 2027),
+    `gc` (grade range is stated in the guide; otherwise warnings say "usually").
+  - `langRows()` / `levelRows()` generate the world-language and fine-arts level sequences.
+- `PATHWAYS`: pathway → endorsement code (BI, PS, STEM, AH). Health Science maps to PS and STEM in app.js.
+- `SUMMER_IDS`: courses typically available in summer.
+- `SEARCH_WORDS`: everyday search words per course id ("robotics", "coding", …).
+
+### interests.js
+`INTERESTS`: interest → recommended pathways (steps by grade; a step with several ids means
+"pick one") plus "also great" extras. Every id must exist in `COURSES`.
+
+### app.js
+- **State**: `state` is saved to localStorage key `fisd-4yr-plan-v1`. `state.years` is keyed
+  by year: `8` = middle school, `9`–`12`, and summers `8.5, 9.5, 10.5, 11.5` (summer *after*
+  that grade). `gradeOf(y)` = the grade a summer course is taken entering.
+- **`evaluate()`** is the requirement engine. Each placed course becomes credit units, which
+  fill buckets greedily (most restrictive first). It tries each world language, plus Computer
+  Science counted as World Language first or last, and keeps the version that meets the most
+  requirements (ties favor filling World Language). Results go to the global `R`:
+  `reqs, total, E (endorsements), eocs, yearWarn, got/need, bestLang`, and per course
+  `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
+- **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the year
+  cards), `renderSummer` and `renderLower`, and refreshes the Course ideas dialog and search
+  dropdown when they're open.
+- **Adding courses**: the quick search (`qSearch`, `renderQuick`), the per-year picker dialog
+  (`openPicker`, `renderPicker`) and the recommendations dialog (`renderRecs`). All adds go
+  through `addEntry()` (shows a toast with Undo) or `addCourse()`.
+
+## Rules taken from the FISD guides (don't change without a source)
+- 26 credits on the Distinguished plan: Eng 4, Math 4 (Alg I, Geometry, Alg II), Sci 4 (Biology +
+  Chem/IPC/Physics), SS 4 (WG, WH, USH, Gov ½, Econ ½), WL 2 (same language), FA 1, PE 1,
+  Tech 1, Speech ½, Health ½, Electives 4. Foundation plan: 25 credits (Math 3, Sci 3, Electives 5).
+- 5 EOC exams: English I, English II, Algebra I, Biology, US History.
+- Class load: 8 periods in 9th–10th; at least 6 credits in 11th–12th.
+- CS I, CS I Adv, CS III Adv, AP CSP and AP CSA can count for up to 2 World Language credits.
+- GT: GT Humanities I = English I Advanced (9th); GT Humanities II = AP World History (10th);
+  GT American Studies = AP Lang + AP US History (11th, 2 credits); GT AP Government (12th).
+- Algebra II needs Algebra I only. Geometry is *not* required before it.
+
+## Known limitations
+- Many grade ranges and prerequisites are typical sequences, not official rules (the online
+  catalog couldn't be read). Verify them against the FISD course catalog before tightening any.
+- Endorsement checks are estimates. Campus-specific course availability isn't modeled.
+
+## Testing
+No test suite. Verify in the browser: load sample plans by setting `state.years` in the console,
+call `render()`, then inspect `R.reqs`, `R.P[i].warn` and `apList()`.
