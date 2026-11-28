@@ -116,6 +116,9 @@ function needs() {
   return { eng:4, math: d ? 4 : 3, sci: d ? 4 : 3, ss:4, wl:2, fa:1, pe:1, tech:1, speech:0.5, health:0.5, elective: d ? 4 : 5 };
 }
 
+// Prerequisites: a course in an earlier year counts. Middle school is one column for 6th–8th grade, so courses in it
+// count for each other too (Spanish I in 7th, Spanish II in 8th; Algebra I, then Geometry Advanced).
+const takenBefore = (qy, y) => qy < y || (y === 8 && qy === 8);
 function evaluate() {
   const P = placed();
   const need = needs();
@@ -277,7 +280,7 @@ function evaluate() {
     if (y > 8 && !(isSummer(y) && SUMMER_IDS.has(c.id)) && (g < c.gmin || g > c.gmax)) w.push(c.gc ? `Open to grade${c.gmin === c.gmax ? "" : "s"} ${gr} (FISD guide)` : `Usually taken in grade${c.gmin === c.gmax ? "" : "s"} ${gr}. Check with your counselor`);
     if (c.pre.length && !priorUnknown(y, P)) {
       const earlier = new Set();
-      P.filter((q) => q.y < y).forEach((q) => q.c.tags.forEach((t) => earlier.add(t)));
+      P.filter((q) => q !== p && takenBefore(q.y, y)).forEach((q) => q.c.tags.forEach((t) => earlier.add(t)));
       if (!c.pre.some((t) => earlier.has(t))) w.push(`Usually taken after ${c.pre.map((t) => TAG_LABEL[t] || t).join(" or ")}. Check with your counselor`);
     }
     if (c.cls && c.cls !== state.start + 4) w.push(`Only available to the Class of ${c.cls}`);
@@ -496,7 +499,7 @@ function priorUnknown(y, P = R.P) {
 // year by year: the next grade (summers are an optional stop between grades), and the one before
 const nextFocus = (f) => (f >= 12 ? null : isSummer(f) ? Math.ceil(f) : f + 1);
 const prevFocus = (f) => (f <= 8 ? null : isSummer(f) ? Math.floor(f) : f - 1);
-const preOk = (c, y) => !c.pre.length || priorUnknown(y) || c.pre.some((t) => R.P.some((q) => q.y < y && q.c.tags.includes(t)));
+const preOk = (c, y) => !c.pre.length || priorUnknown(y) || c.pre.some((t) => R.P.some((q) => takenBefore(q.y, y) && q.c.tags.includes(t)));
 const canPlace = (c, y) => !c.parts && eligible(c, y) && fits(y, c.credit) && preOk(c, y) && (c.rep || !inPlan(c.id));
 // the first school year from grade g on (then earlier ones) where one of these courses can go
 function coachYear(g, ok) {

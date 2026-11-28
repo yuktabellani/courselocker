@@ -132,6 +132,8 @@ keep serving the old copy.
 - GT: GT Humanities I = English I Advanced (9th); GT Humanities II = AP World History (10th);
   GT American Studies = AP Lang + AP US History (11th, 2 credits); GT AP Government (12th).
 - Algebra II needs Algebra I only. Geometry is *not* required before it.
+- Prerequisites must be in an earlier year, except in middle school: it's one column for 6th–8th, so its courses
+  count for each other (`takenBefore`), e.g. Spanish I + Spanish II, or Algebra I + Geometry Advanced.
 
 ## Known limitations
 - Many grade ranges and prerequisites are typical sequences, not official rules (the online
