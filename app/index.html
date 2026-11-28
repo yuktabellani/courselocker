@@ -221,6 +221,9 @@
   .rx{margin-top:10px;font-size:12px}
   .rx b{display:block;margin-bottom:4px;color:var(--muted)}
 
+  .acct{font-size:12px;color:var(--muted);padding:4px 10px;overflow-wrap:anywhere}
+  #acct[hidden]{display:none}
+  #acct button{width:100%}
   /* welcome (onboarding) page */
   #welcome{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:48px 16px}
   #welcome[hidden]{display:none}
@@ -306,6 +309,11 @@
       </label>
       <hr>
       <button id="btnReset" style="color:var(--bad)">↺ Start over</button>
+      <div id="acct" hidden>
+        <hr>
+        <div class="acct">Signed in as <b id="acctEmail"></b></div>
+        <button id="btnSignOut">↪ Sign out</button>
+      </div>
     </div>
   </details>
   <input type="file" id="fileIn" accept=".json" hidden>
@@ -422,7 +430,7 @@
 
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
-<script src="import.js?v=2"></script>
-<script src="app.js?v=16"></script>
+<script src="import.js?v=3"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

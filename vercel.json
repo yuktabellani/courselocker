@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [{ "source": "/", "destination": "/api/page" }],
+  "functions": {
+    "api/page.js": { "includeFiles": "app/index.html" },
+    "api/read-courses.js": { "maxDuration": 120 }
+  }
+}

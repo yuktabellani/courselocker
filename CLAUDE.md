@@ -1,16 +1,18 @@
 # CLAUDE.md: FISD 4-Year High School Planner
 
-Static web app (no framework, no build, no dependencies). Users start it with `npm start`
-(Node 23.6+): `server.ts` runs the publik sign-in gate (`publik.ts`, the publik module; keep
-`APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then serves the four
-app files on 127.0.0.1:8765, plus `/api/read-courses` and `/api/ai-choice` (AI reading of screenshots;
-`USES_AI = true`). Add any new file the page loads to `FILES` in server.ts. For development, `python3 -m http.server 8765` still works
-(configured in `.claude/launch.json` as "planner").
+Hosted website: Vercel (functions in `api/`, static files in `public/`) + Supabase (Google sign-in,
+`plans` table) + publik (sign-in gate, usage counting, AI). `/` is rewritten to `api/page.js`, which
+checks the Supabase session, then `ensureUser()` from `lib/publik.server.js` (Publik's hosted
+module; keep `APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then sends
+`app/index.html` with `window.HOSTED` (email, first name, saved plan) injected. Never serve
+`app/index.html` from `public/`. API routes that change data require the `x-planner: 1` header.
+Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `PUBLIK_APP_TOKEN`, `PUBLIK_INSTALL_SECRET`) live only in
+Vercel's environment / `.env.local`. Local preview: `npm run dev` (`dev.js` runs the same handlers).
 
 ## Architecture
 
-Scripts load in this order: `courses.js` → `interests.js` → `app.js`. Script tags carry a
-`?v=N` cache-buster; **bump it in `index.html` whenever you edit a JS file**, or browsers
+Scripts load in this order: `courses.js` → `interests.js` → `import.js` → `app.js` (all in `public/`).
+Script tags carry a `?v=N` cache-buster; **bump it in `app/index.html` whenever you edit a JS file**, or browsers
 keep serving the old copy.
 
 ### courses.js
@@ -33,16 +35,17 @@ keep serving the old copy.
 "pick one") plus "also great" extras. Every id must exist in `COURSES`.
 
 ### app.js
-- **State**: `state` is saved to localStorage key `fisd-4yr-plan-v1`. `state.years` is keyed
+- **State**: on the website `state` comes from `window.HOSTED.plan` and `save()` PUTs it to
+  `/api/plan` (debounced); without `HOSTED` it uses localStorage key `fisd-4yr-plan-v1`. `state.years` is keyed
   by year: `8` = middle school, `9`–`12`, and summers `8.5, 9.5, 10.5, 11.5` (summer *after*
   that grade). `gradeOf(y)` = the grade a summer course is taken entering.
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome`): shown while `state.onboarded` is false
   (a new plan, or after Start over). Sets `name`, `start` (graduation year − 4), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
-- **Course import** (`import.js`, loaded before app.js): every input becomes lines of text.
-  PDFs via `vendor/pdfjs`; screenshots and scanned PDFs via `POST /api/read-courses` on the Node
-  server (publik API `publik-fast`, or the student's `OPENAI_API_KEY`), so they need `npm start`.
+- **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.
+  PDFs via `public/vendor/pdfjs`; screenshots and scanned PDFs via `POST /api/read-courses`
+  (`lib/read-courses.js`: publik API `publik-fast` with the student's publik key).
   `matchLines()` expands abbreviations (`IMP_ABBR`) and matches a line when it holds every word of
   a course name (longest wins); grade comes from "Grade 10" / "2025-2026" on the line or the
   heading above it. `impApply()` adds the ticked rows when the welcome form is submitted.

@@ -35,7 +35,9 @@ const GRADE_NAME = { 8:"Middle School", 9:"9th Grade", 10:"10th Grade", 11:"11th
 const isSummer = (y) => y % 1 !== 0;
 const gradeOf = (y) => Math.ceil(y); // a summer course is taken as the student enters the next grade
 const nowYear = new Date().getFullYear();
-let state = load() || fresh();
+// On the website (api/page.js), window.HOSTED carries the signed-in student and their saved plan.
+const HOSTED = window.HOSTED || null;
+let state = (HOSTED ? upgrade(HOSTED.plan) : load()) || fresh();
 function fresh() {
   return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, program:"DLA", endorse:"MD",
     onboarded: false, years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
@@ -49,7 +51,24 @@ function upgrade(s) {
   }
   return s;
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function save() {
+  if (!HOSTED) return localStorage.setItem(KEY, JSON.stringify(state));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 800); // one save after a burst of changes
+}
+// Website: the plan is saved to the student's account (PUT /api/plan, Supabase).
+let saveTimer = null, saveWarned = false;
+function saveNow(keepalive = false) {
+  clearTimeout(saveTimer); saveTimer = null;
+  return fetch("/api/plan", { method: "PUT", keepalive, headers: { "content-type": "application/json", "x-planner": "1" }, body: JSON.stringify({ data: state }) })
+    .then((r) => {
+      if (r.status === 401) return location.reload(); // signed out: back to sign-in
+      if (!r.ok) throw 0;
+      saveWarned = false;
+    })
+    .catch(() => { if (!saveWarned) { saveWarned = true; toast("⚠️ Couldn't save your plan. Check your connection; it will retry with your next change."); } });
+}
+if (HOSTED) document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) saveNow(true); });
 let uidN = Date.now();
 const uid = () => (uidN++).toString(36);
 
@@ -616,7 +635,7 @@ function renderWelcomeInts() {
   $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join("") + opt("unsure", "🤔", "Not sure yet", "");
 }
 function showWelcome() {
-  $("#wName").value = state.name || "";
+  $("#wName").value = state.name || HOSTED?.name || "";
   $("#wGrad").value = state.start + 4;
   $("#wGrad").onchange();
   wPicked = new Set(state.interests);
@@ -758,6 +777,15 @@ function init() {
   $("#moreMenu").addEventListener("click", (e) => { if (e.target.closest(".pop button")) $("#moreMenu").open = false; });
   document.addEventListener("click", (e) => { if (!e.target.closest("#moreMenu")) $("#moreMenu").open = false; });
   $("#btnPrint").onclick = () => window.print();
+  if (HOSTED) {
+    $("#acctEmail").textContent = HOSTED.email;
+    $("#acct").hidden = false;
+    $("#btnSignOut").onclick = async () => {
+      if (saveTimer) await saveNow();
+      await fetch("/api/auth/logout", { method: "POST", headers: { "x-planner": "1" } }).catch(() => {});
+      location.assign("/");
+    };
+  }
   $("#btnReset").onclick = () => { if (confirm("Clear the whole plan and start over?")) { state = fresh(); syncHeader(); render(); showWelcome(); } };
   $("#btnExport").onclick = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });

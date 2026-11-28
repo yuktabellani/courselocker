@@ -1,6 +1,6 @@
 // Import courses a student has already taken, from their school's website.
 // Input: a PDF (pdf.js), CSV or text file, pasted text, or a screenshot / scanned PDF (read by an
-// AI model through the local server, /api/read-courses). Every input becomes lines of text, and
+// AI model through the server, /api/read-courses on the website). Every input becomes lines of text, and
 // matchLines() matches each line to the catalog and finds its grade. The welcome page shows the
 // matches for the student to check before anything is added. Loaded before app.js; uses its globals.
 
@@ -121,7 +121,8 @@ async function impReadImage(src) {
   }
   const res = await fetch("/api/read-courses", { method: "POST", headers: { "content-type": "application/json", "x-planner": "1" },
     body: JSON.stringify({ image: cv.toDataURL("image/jpeg", 0.85) }) }).catch(() => null);
-  if (!res || res.status === 404 || res.status === 501) throw new Error("Reading screenshots needs the planner started with npm start. You can paste the text instead.");
+  if (!res || res.status === 404 || res.status === 501) throw new Error("Reading screenshots only works on the planner website. You can paste the text instead.");
+  if (res.status === 401) throw new Error("You were signed out. Reload the page, sign in, and try again.");
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(body.error?.message || "The AI couldn't read this image. Try a clearer screenshot, or paste the text."), { ai: body.error });
   return body.lines || [];
@@ -148,8 +149,6 @@ function impAiHelp(err) {
   if (!err) return "";
   const links = [];
   if (err.top_up_url) links.push(`<a href="${esc(err.top_up_url)}" target="_blank" rel="noopener">Get a plan</a>`);
-  if (err.own_key) links.push(`<button type="button" class="sm" data-aichoice="own_key">Use my own key</button>`);
-  if (err.use_publik) links.push(`<button type="button" class="sm" data-aichoice="publik">Use publik instead</button>`);
   return links.length ? `<div class="impai">${links.join(" ")}</div>` : "";
 }
 async function impRun(getLines, label) {
@@ -205,12 +204,6 @@ function setupImport() {
     if (t.dataset.impOn) impRows[+t.dataset.impOn].on = t.checked;
     if (t.dataset.impG) impRows[+t.dataset.impG].g = t.value ? +t.value : null;
     impRender();
-  };
-  $("#impStatus").onclick = async (e) => {
-    const c = e.target.closest("[data-aichoice]")?.dataset.aichoice; if (!c) return;
-    const res = await fetch("/api/ai-choice", { method: "POST", headers: { "content-type": "application/json", "x-planner": "1" }, body: JSON.stringify({ choice: c }) }).catch(() => null);
-    const b = await res?.json().catch(() => ({}));
-    impStatus(esc(b?.message || "Saved. Upload the screenshot again."), b?.ok ? "" : "warn");
   };
   $("#wGrad").addEventListener("change", () => impRender());
 }

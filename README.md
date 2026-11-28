@@ -3,33 +3,54 @@
 A planner for Frisco ISD students to build a 4-year high school plan and see, as they
 add courses, which graduation requirements are met and which are still open.
 
-It's plain HTML/CSS/JavaScript with a small Node server. There's no build step and no
-packages to install.
+It's a website: students sign in with Google, then with [publik](https://publikhq.com), and their
+plan is saved to their account. The planner itself is plain HTML/CSS/JavaScript; the server side
+is a few functions on [Vercel](https://vercel.com), with sign-in and storage on
+[Supabase](https://supabase.com).
 
-## Run it
+## How it's put together
 
-You need [Node.js](https://nodejs.org) 23.6 or newer. From this folder, run:
+| Part | Where |
+|---|---|
+| Google sign-in, student accounts, saved plans | Supabase (Auth + Postgres with row-level security) |
+| Website and server functions (`api/`) | Vercel, deployed from GitHub's `main` |
+| Sign in with publik, usage counting, AI for reading screenshots | publik (`lib/publik.server.js`) |
+
+Visiting `/` runs `api/page.js`: no Google session → the sign-in page; not signed in with publik →
+publik's sign-in page; otherwise the planner, with the student's saved plan.
+
+## Set it up
+
+1. **Supabase**: create a project. In **SQL Editor**, run `supabase/schema.sql`. In
+   **Authentication → Sign In / Providers → Google**, turn Google on with a Google OAuth client.
+   In **Authentication → URL Configuration**, set the Site URL to the Vercel address and add
+   `https://<vercel address>/api/auth/callback` (and `http://localhost:8765/api/auth/callback` for
+   local work) to the Redirect URLs.
+2. **Vercel**: import this GitHub repo (no build settings needed; `vercel.json` has them) and set
+   the environment variables listed in `.env.example`.
+3. **publik**: the listing is a hosted web app pointing at the Vercel address; its app token goes
+   in `PUBLIK_APP_TOKEN` (secret: never in the repo).
+
+## Run it locally
+
+Copy `.env.example` to `.env.local`, fill it in, then:
 
 ```bash
-npm start
+npm install
+npm run dev
 ```
 
-It first asks you to **Sign in with publik** (a browser page opens; the terminal continues once
-you're signed in). Then it serves the planner at http://localhost:8765 and opens it. Keep the
-terminal open while you use it, and press Ctrl+C to stop.
-
-Plans save automatically in the browser (localStorage). To move a plan to another
-computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan** on the other machine.
+It runs the same `api/` functions as Vercel at http://localhost:8765.
 
 ## What it does
 
+- **Saved to the student's account**: the plan follows them to any device they sign in on.
 - **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
   in the header and opens Course ideas for those interests.
 - **Import courses already taken**, on the welcome page: upload a course history or transcript
   from the school's website (PDF, CSV, text or a screenshot), or paste its text. Course names are
   matched to the catalog, the grade comes from the school year, and the student checks each match
-  before it's added. Screenshots and scanned PDFs are read by an AI model through publik API (or
-  your own OpenAI-compatible key: `OPENAI_API_KEY=... npm start`).
+  before it's added. Screenshots and scanned PDFs are read by an AI model through publik API.
 - **Requirement tracker** for the 26-credit Distinguished + Endorsement plan (or the
   25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
   Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the
@@ -48,18 +69,20 @@ computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan*
 
 | File | What's in it |
 |---|---|
-| `index.html` | Page layout and all CSS |
-| `app.js` | Requirement engine, rendering, search, course picker, events |
-| `courses.js` | Course catalog (~314 courses), summer list, search keywords |
-| `interests.js` | Interest → recommended pathway data |
-| `server.ts` | Starts the app: Sign in with publik, then serves the planner locally |
-| `import.js` | Course import on the welcome page: reading files, matching names to the catalog |
-| `publik.ts` | publik module: sign-in gate, usage counting and publik API |
-| `vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
-| `AGENTS.md` | publik API notes for coding agents |
-| `publik-app-token.txt` | publik app token (public by design) |
-| `CLAUDE.md` | Notes for an AI coding agent picking up this project |
-| `.claude/launch.json` | Preview-server config for Claude Code |
+| `app/index.html` | The planner page: layout and all CSS (sent by `api/page.js`, never served directly) |
+| `public/app.js` | Requirement engine, rendering, search, course picker, welcome page, saving |
+| `public/courses.js` | Course catalog (~314 courses), summer list, search keywords |
+| `public/interests.js` | Interest → recommended pathway data |
+| `public/import.js` | Course import on the welcome page: reading files, matching names to the catalog |
+| `public/vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
+| `api/` | Vercel functions: the page, Google sign-in, publik status, saving plans, reading screenshots |
+| `lib/publik.server.js` | publik module for hosted web apps: sign-in gate, usage counting, publik API |
+| `lib/supabase.js`, `lib/read-courses.js` | Supabase sessions and storage; the screenshot prompt |
+| `supabase/schema.sql` | Tables and row-level security, run once in Supabase |
+| `vercel.json` | Vercel settings: static files from `public/`, `/` → `api/page.js` |
+| `dev.js` | Local preview of the whole site (`npm run dev`) |
+| `.env.example` | The settings the server needs |
+| `CLAUDE.md`, `AGENTS.md` | Notes for AI coding agents |
 
 ## Sources and accuracy
 

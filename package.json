@@ -5,8 +5,15 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=23.6" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "start": "node server.ts"
+    "dev": "node dev.js",
+    "start": "node dev.js"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2"
   }
 }
