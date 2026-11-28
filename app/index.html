@@ -105,6 +105,12 @@
   .coach .ct{font-weight:700;font-size:15.5px}
   .coach .cy{color:var(--brand);font-weight:600;font-size:13.5px;white-space:nowrap}
   .coach .cw{color:#374151;font-size:13px;line-height:1.45}
+  .coach .ccats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .coach .ccat{text-align:left;padding:6px 9px;border-radius:9px;background:#fff;display:flex;flex-direction:column;gap:1px;min-width:0}
+  .coach .ccat b{font-size:12.5px;font-weight:600}
+  .coach .ccat span{font-size:11px;color:var(--muted)}
+  .coach .ccat.req{border-color:#e7c27d;background:#fffaf0}
+  .coach .ccat.req span{color:var(--warn)}
   .coach .copts{display:flex;flex-wrap:wrap;gap:6px}
   .coach .copts .rc{background:#fff}
   .coach .cfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -370,6 +376,7 @@
     <div class="row">
       <label><input type="checkbox" id="pickNeeded"> Only courses that fill a requirement I still need</label>
       <label><input type="checkbox" id="pickGrade" checked> <span id="pickGradeTxt">Only courses open to this grade</span></label>
+      <label title="Prerequisites must be in an earlier year of your plan"><input type="checkbox" id="pickPre" checked> <span id="pickPreTxt">Only courses I have the prerequisites for</span></label>
       <label id="pickSumLbl"><input type="checkbox" id="pickSum"> <span id="pickSumTxt">☀️ Only summer courses</span></label>
     </div>
   </div>
@@ -453,6 +460,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=34"></script>
+<script src="app.js?v=36"></script>
 </body>
 </html>

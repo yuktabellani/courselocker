@@ -62,8 +62,10 @@ keep serving the old copy.
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
   (`R.E`) but not shown; there is no quick-search bar (adding is per year via the picker).
 - **Coach** (`coachSteps`/`renderCoach`, `#coach` at the top of the sidebar; above the plan on narrow screens):
-  shows one next step at a time, grade by grade: missing required courses (`CORE_GRADE`), then the rest of each
-  requirement (`BUCKET_GRADE`), then open periods. Suggestions favor the student's interests; the target year's column
+  shows one next step at a time, grade by grade: missing required courses (`CORE_GRADE`), then a core class
+  (English, Math, Science, Social Studies) each year until that requirement is met, then an "other periods" card
+  listing still-required subjects and other uses (interests, AP, electives, Late Arrival) with quick picks
+  (required subjects first). Requirements still short once every year is full get their own steps (`BUCKET_GRADE`). Suggestions favor the student's interests; the target year's column
   is outlined. Skipped steps are kept in `state.coachSkip`.
 - **Focus** (`state.focus`): `"all"` (4-year plan) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
@@ -71,7 +73,7 @@ keep serving the old copy.
   "Get ahead" ideas (`optionalSteps`; summer stops at `SUMMER_MAX_CREDIT`, middle school after `OPTIONAL_IDEAS.ms`). `priorUnknown()`: with nothing entered before the
   focused year, prerequisites are assumed done (no suggestion blocks, no warnings).
 - **Adding courses**: the per-year picker dialog
-  (`openPicker`, `renderPicker`; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
+  (`openPicker`, `renderPicker`; `#pickPre` hides courses whose prerequisites aren't in an earlier year; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 
 ## Rules taken from the FISD guides (don't change without a source)
