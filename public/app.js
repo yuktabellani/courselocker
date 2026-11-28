@@ -955,7 +955,8 @@ function init() {
   $("#pickList").onclick = (e) => {
     const o = e.target.closest(".opt");
     if (!o || o.classList.contains("dis")) return;
-    addEntry(pickYear, { id: o.dataset.id }); renderPicker();
+    // added: back to the plan (the toast says where it went and offers Undo); no room: stay so they can pick another
+    if (addEntry(pickYear, { id: o.dataset.id })) $("#picker").close(); else renderPicker();
   };
   ["#pickSearch", "#pickDept", "#pickCounts", "#pickLv", "#pickNeeded", "#pickGrade", "#pickPre"].forEach((s) => ($(s).oninput = renderPicker));
   $("#pickSum").onchange = (e) => {
@@ -970,7 +971,8 @@ function init() {
   $("#cAdd").onclick = () => {
     const name = $("#cName").value.trim();
     if (!name) return $("#cName").focus();
-    addEntry(pickYear, { custom: { name, credit: +$("#cCredit").value, counts: $("#cCounts").value } });
+    if (!addEntry(pickYear, { custom: { name, credit: +$("#cCredit").value, counts: $("#cCounts").value } })) return;
+    $("#picker").close();
     $("#cName").value = ""; renderPicker();
   };
 
