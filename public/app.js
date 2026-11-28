@@ -939,14 +939,12 @@ function renderPicker() {
     const notYet = !eligible(c, pickYear) ? (isSummer(pickYear) ? "Not offered in FISD summer school for this grade" : `For grade${c.gmin === c.gmax ? "" : "s"} ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}`)
       : !hasPre(c) ? `Take ${c.pre.map((t) => TAG_LABEL[t] || t).join(" or ")} first` : "";
     const dis = planned || noRoom || (inPath && notYet); // in a pathway, later steps are shown for the sequence, not to add yet
-    const fills = fillsNeed(c);
     const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
     const bp = !inPath && bestPath(c.id);
     return `<div class="opt ${dis ? "dis" : ""}" data-id="${c.id}">
       <div class="l"><div class="nm">${esc(c.name)}</div>
         <div class="meta">${notYet ? `<span class="chip later">${esc(notYet)}</span>` : ""}${gpaPill(c)}${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
           ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
-          ${fills.length ? `<span class="chip need" title="Counts toward a graduation requirement you haven't met yet">✓ You still need: ${esc(fills.filter((b) => BUCKET_LABEL[b]).map((b) => BUCKET_LABEL[b]).join(", ") || "this course")}${fills.includes("required course") ? " (required course)" : ""}</span>` : ""}
           ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Offered in FISD summer school to students entering grade ${SUMMER_MIN[c.id]} or later">☀️ Summer: entering ${SUMMER_MIN[c.id]}th+</span>` : ""}
           ${bp ? `<span class="chip path" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1} of ${bp.path.steps.length} · ${esc(bp.path.name)}</span>` : ""}</div>
         ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
