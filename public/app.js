@@ -1284,7 +1284,10 @@ function init() {
   if (HOSTED) {
     $("#acctEmail").textContent = HOSTED.email;
     $("#acct").hidden = false;
-    $("#btnSignOut").onclick = async () => {
+    // also on the welcome page, which covers the ⋯ menu (e.g. signed in with the wrong Google account)
+    $("#wAcctEmail").textContent = `Signed in as ${HOSTED.email}`;
+    $("#wAcct").hidden = false;
+    $("#btnSignOut").onclick = $("#wSignOut").onclick = async () => {
       if (saveTimer) await saveNow();
       await fetch("/api/auth/logout", { method: "POST", headers: { "x-planner": "1" } }).catch(() => {});
       location.assign("/");
