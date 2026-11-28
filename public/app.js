@@ -289,6 +289,8 @@ function evaluate() {
       if (P.some((q) => q !== p && q.c.tags.includes(t))) w.push(`You have more than one ${TAG_LABEL[t]} course`);
     });
     p.warn = [...new Set(w)];
+    // The counselor approved it (online course, summer, college credit …): keep the warnings aside, show none.
+    if (p.e.appr) { p.held = p.warn; p.warn = []; } else p.held = [];
   });
   YEARS.filter((y) => y > 8).forEach((y) => {
     const cr = state.years[y].reduce((s, e) => s + (courseOf(e)?.credit || 0), 0);
@@ -353,7 +355,8 @@ function cardHTML(u, inSummer) {
   if (c.lv && (c.lv === "AP" || c.lv === "IB" || !c.name.includes(LV_LABEL[c.lv])))
     meta.push(`<span class="lv ${g?.w === "6.0" ? "g60" : ""}" title="${esc(g ? `GPA ${g.w}: ${g.why}` : "")}">${LV_LABEL[c.lv]}</span>`);
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
-  const warn = first && p.warn.length ? `<span class="wi" title="${esc(p.warn.join("\n"))}">⚠️</span>` : "";
+  const warn = !first ? "" : p.warn.length ? `<button class="wi" data-appr="${p.y}:${p.e.uid}" title="${esc(p.warn.join("\n"))}\n\nClick if your counselor approved it" aria-label="Warnings for ${esc(c.name)}">⚠️</button>` : "";
+  if (first && p.e.appr) meta.push(`<button class="apprd" data-appr="${p.y}:${p.e.uid}" title="${esc("Approved by your counselor" + (p.e.appr.note ? ": " + p.e.appr.note : ""))}">✓ Approved</button>`);
   const title = `${c.name}${g ? ` · GPA ${g.w}` : ""}${first ? " · drag to move it to another year" : ""}`;
   return `<div class="card ${c.custom ? "iscustom" : ""} ${first && p.warn.length ? "haswarn" : ""} ${p.e.uid === lastAdded ? "flash" : ""}" data-drag="${p.y}:${p.e.uid}">
     <div class="nm" title="${esc(title)}">${warn}${esc(c.name)}</div>
@@ -474,11 +477,15 @@ function renderTiles() {
 
 function renderLower() {
   const warns = R.P.flatMap((p) => p.warn.map((w) => ({ p, w })));
+  const appr = R.P.filter((p) => p.e.appr && p.units[0]);
   $("#lower").innerHTML = `
   <div class="panel noprint">
     <h3>${warns.length ? `⚠️ Things to check (${warns.length})` : "✓ No problems found"}</h3>
-    ${warns.length ? `<ul class="warnlist">${warns.map(({ p, w }) => `<li><b>${esc(p.c.name)}</b> (${yShort(p.y)}): ${esc(w)}</li>`).join("")}</ul>`
+    ${warns.length ? `<ul class="warnlist">${warns.map(({ p, w }) => `<li><b>${esc(p.c.name)}</b> (${yShort(p.y)}): ${esc(w)}
+      <button class="link sm" data-appr="${p.y}:${p.e.uid}">Counselor approved?</button></li>`).join("")}</ul>`
       : `<div class="hint">Prerequisites, grade levels and class loads all look good.</div>`}
+    ${appr.length ? `<div class="apprlist"><b>✓ Approved by your counselor</b>${appr.map((p) =>
+      `<button class="link" data-appr="${p.y}:${p.e.uid}" title="${esc(p.held.join("\n"))}">${esc(p.c.name)} (${yShort(p.y)})${p.e.appr.note ? ` · ${esc(p.e.appr.note)}` : ""}</button>`).join("")}</div>` : ""}
     <div class="hint" style="margin-top:8px">Seniors must also complete the FAFSA/TASFA (or opt-out form) to graduate.</div>
   </div>`;
 }
@@ -734,6 +741,37 @@ function showMean(input, box) {
   $(box).hidden = !list.length;
   if (list.length) $(box).innerHTML = `<span>${typo ? "Did you mean" : "From the course list:"}</span>` +
     list.map((c) => `<button type="button" class="sm" data-usecat="${c.id}" title="Use ${esc(c.name)} from the course list">${esc(c.name)}${typo ? "?" : ""}</button>`).join("");
+}
+// Counselor approval: clears a course's warnings (online course, summer school, college credit, a grade exception …).
+let approving = null; // {y, uid}
+function openAppr(y, id) {
+  const p = R.P.find((q) => q.y === y && q.e.uid === id); if (!p) return;
+  approving = { y, uid: id };
+  const on = !!p.e.appr, list = on ? p.held : p.warn;
+  $("#aTitle").textContent = p.c.name;
+  $("#aList").innerHTML = list.length ? list.map((w) => `<li>${esc(w)}</li>`).join("") : "<li>No warnings right now.</li>";
+  $("#aLead").textContent = on ? "Your counselor approved this course, so these warnings are hidden:" : "This course has warnings:";
+  $("#aNote").value = p.e.appr?.note || "";
+  $("#aOk").textContent = on ? "Save" : "✓ My counselor approved it";
+  $("#aOff").hidden = !on;
+  $("#apprDlg").showModal();
+}
+function setupAppr() {
+  const entry = () => state.years[approving.y].find((x) => x.uid === approving.uid);
+  $("#aForm").onsubmit = (ev) => {
+    ev.preventDefault();
+    const e = entry(), was = !!e.appr;
+    e.appr = { note: $("#aNote").value.trim().slice(0, 120) };
+    $("#apprDlg").close(); render();
+    if (!was) toast(`Marked <b>${esc(courseOf(e).name)}</b> as approved by your counselor.`, () => { delete e.appr; render(); });
+  };
+  $("#aOff").onclick = () => { delete entry().appr; $("#apprDlg").close(); render(); };
+  $("#aCancel").onclick = () => $("#apprDlg").close();
+  $("#apprDlg").onclick = (ev) => { if (ev.target.id === "apprDlg") $("#apprDlg").close(); };
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-appr]"); if (!b) return;
+    const [y, u] = b.dataset.appr.split(":"); openAppr(+y, u);
+  });
 }
 function setupEdit() {
   $("#eCounts").innerHTML = $("#cCounts").innerHTML;
@@ -1326,6 +1364,7 @@ function init() {
     if (ed) { const [y, u] = ed.dataset.edit.split(":"); openEdit(+y, u); }
   });
   setupEdit();
+  setupAppr();
 
   // recommendations dialog
   $("#btnRecs").onclick = () => { renderRecs(); $("#recsDlg").showModal(); };
@@ -1438,7 +1477,8 @@ function planSummary() {
   });
   const ints = INTERESTS.filter((i) => state.interests.includes(i.key)).map((i) => i.label);
   const paths = PATHS.filter((p) => p.steps.some(stepPlanned)).map((p) => `${p.name}: ${p.steps.filter(stepPlanned).length} of ${p.steps.length} steps planned`);
-  const warns = R.P.flatMap((p) => p.warn.map((w) => `${p.c.name} (${GRADE_NAME[p.y]}): ${w}`));
+  const warns = R.P.flatMap((p) => p.warn.map((w) => `${p.c.name} (${GRADE_NAME[p.y]}): ${w}`))
+    .concat(R.P.filter((p) => p.e.appr).map((p) => `${p.c.name} (${GRADE_NAME[p.y]}): approved by the counselor${p.e.appr.note ? ` (${p.e.appr.note})` : ""}, so its warnings are cleared`));
   return [`Class of ${state.start + 4}; currently in ${gradeNow() <= 8 ? "middle school" : ord(gradeNow()) + " grade"} (school year ${SY_NOW}-${SY_NOW + 1}).`,
     `Graduation plan: ${state.program === "DLA" ? "Distinguished (26 credits)" : "Foundation (25 credits)"}. Planned: ${fmt(R.total)} of ${R.totalNeed} credits.`,
     `Interests: ${ints.join(", ") || "not chosen"}.`,

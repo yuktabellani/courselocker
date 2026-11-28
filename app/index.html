@@ -219,7 +219,16 @@
   @media (hover:none){.card .ed{opacity:.6}}
   .card .ed:hover{color:var(--brand)}
   .card.iscustom .nm{padding-right:34px}
-  .card .wi{font-size:11px;cursor:help;margin-right:2px}
+  .card .wi{font-size:11px;cursor:pointer;margin-right:3px;border:0;background:none;padding:0;line-height:1;vertical-align:1px}
+  .card .wi:hover{transform:scale(1.15)}
+  .card .meta .apprd{border:0;background:var(--okbg);color:var(--ok);font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;cursor:pointer}
+  #apprDlg{width:min(460px,94vw)}
+  #apprDlg h3{display:flex;gap:6px}
+  .alead{font-size:13.5px;font-weight:600}
+  #apprDlg .warnlist{margin:-4px 0 0}
+  #apprDlg button.link,.panel button.link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;cursor:pointer;font-size:12.5px}
+  .apprlist{margin-top:10px;font-size:12.5px;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .apprlist b{color:var(--ok)}
   .card.haswarn{background:#fffbf3;border-color:#f2d3a6}
   .row-eng .card{--c:#2563eb}.row-math .card{--c:#7c3aed}.row-sci .card{--c:#0d9488}
   .row-ss .card{--c:#e0622f}.row-wl .card{--c:#db2777}.row-fa .card{--c:#e14d5a}
@@ -558,6 +567,19 @@
   </form>
 </dialog>
 
+<dialog id="apprDlg" aria-labelledby="aTitle">
+  <form id="aForm" novalidate>
+    <div class="mhead"><div class="row"><h3>⚠️ <span id="aTitle"></span></h3></div></div>
+    <div class="ebody">
+      <div id="aLead" class="alead"></div>
+      <ul class="warnlist" id="aList"></ul>
+      <div class="hint">Got an OK from your counselor (for example an online course, summer school, or college credit that transfers)? Mark it approved and these warnings go away.</div>
+      <label class="efield">Note <span class="hint" style="font-weight:400">Optional</span><input id="aNote" maxlength="120" placeholder="e.g. Approved for UNT online, May 2026"></label>
+    </div>
+    <div class="efoot"><button type="button" class="link" id="aOff" hidden>Remove approval</button><span style="flex:1"></span><button type="button" id="aCancel">Cancel</button><button class="primary" type="submit" id="aOk">✓ My counselor approved it</button></div>
+  </form>
+</dialog>
+
 <dialog id="recsDlg">
   <div class="mhead">
     <div class="row"><h3>⭐ Course ideas based on your interests</h3><button id="recsClose">Done</button></div>
@@ -659,6 +681,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>
