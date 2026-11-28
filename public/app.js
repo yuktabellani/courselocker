@@ -552,7 +552,7 @@ function coachSteps() {
     const need = NONCORE.map((k) => R.reqs.find((r) => r.k === k)).filter((r) => !r.ok && CAT.some((c) => countsFor(c, r.k) && canPlace(c, y)));
     const cats = [
       ...need.map((r) => ({ b: r.k, label: `${r.k === "wl" && R.bestLang ? R.bestLang : r.label}`, sub: `Required · ${fmt(Math.max(0, r.need - r.got))} cr left`, req: true })),
-      ...(state.interests.some((k) => k !== "unsure") ? [{ b: "", label: "⭐ Your interests", sub: "Pathway courses" }] : []),
+      ...(state.interests.some((k) => k !== "unsure") ? [{ b: "", label: "Your interests", sub: "Pathway courses" }] : []),
       { b: "", lv: "AP", label: "AP courses", sub: "6.0 GPA" },
       { b: "elective", label: "Electives", sub: "Anything you enjoy" },
       ...(y >= 11 ? [{ b: "", q: "late arrival", label: "Late Arrival / Early Release", sub: "A shorter day" }] : []),
@@ -1022,7 +1022,7 @@ function renderPicker() {
   const ok = list.filter(can), later = list.filter((c) => !can(c));
   const groups = {};
   const mine = ok.filter((c) => FOR_YOU.has(c.id));
-  if (mine.length) groups["⭐ Also good for your interests"] = mine;
+  if (mine.length) groups["Also good for your interests"] = mine;
   ok.filter((c) => !FOR_YOU.has(c.id)).forEach((c) => (groups[c.dept] ||= []).push(c));
   if (later.length) groups[`Can't take yet in ${isSummer(pickYear) ? "the " + GRADE_NAME[pickYear].toLowerCase() : GRADE_NAME[pickYear]}`] = later; // only with the switch on
   const rest = Object.entries(groups).map(([d, cs]) => `<h4>${esc(d)}</h4>` + cs.map((c) => row(c, false)).join("")).join("");
@@ -1203,7 +1203,7 @@ function setupWelcome() {
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
     if (state.focus !== "all") return toast(`${hi}${took} Follow the Next step card to plan ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
     if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
-    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
+    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Click Course ideas anytime to explore by interest."}`);
   };
   $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
   setupImport();

@@ -32,6 +32,9 @@
   .field input,.field select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
   .field input{width:150px}
   header .spacer{flex:1}
+  .ideas{display:inline-flex;align-items:center;gap:7px}
+  .ideas-h{display:flex;align-items:center;gap:8px}.ideas-h .ico{color:var(--brand)}
+  .ico{flex:none}
   .menu{position:relative}
   .menu > summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:#fff;font-size:15px;line-height:1.2}
   .menu > summary::-webkit-details-marker{display:none}
@@ -456,7 +459,7 @@
   <span class="hsub" id="hdrSub"></span>
   <div class="spacer"></div>
   <button id="btnChat" class="chatbtn">💬 Ask</button>
-  <button class="primary" id="btnRecs">⭐ Course ideas</button>
+  <button class="primary ideas" id="btnRecs"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M11 2.5l2.1 5.8 5.9 2.2-5.9 2.2L11 18.5l-2.1-5.8L3 10.5l5.9-2.2z"/><path d="M18.5 14l1 2.6 2.5 1-2.5 1-1 2.6-1-2.6-2.5-1 2.5-1z" opacity=".75"/></svg>Course ideas</button>
   <details class="menu" id="moreMenu">
     <summary class="avatar" id="avatar" title="Menu" aria-label="Menu">⋯</summary>
     <div class="pop">
@@ -580,7 +583,7 @@
 
 <dialog id="recsDlg">
   <div class="mhead">
-    <div class="row"><h3>⭐ Course ideas based on your interests</h3><button id="recsClose">Done</button></div>
+    <div class="row"><h3 class="ideas-h"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M11 2.5l2.1 5.8 5.9 2.2-5.9 2.2L11 18.5l-2.1-5.8L3 10.5l5.9-2.2z"/><path d="M18.5 14l1 2.6 2.5 1-2.5 1-1 2.6-1-2.6-2.5-1 2.5-1z" opacity=".75"/></svg>Course ideas based on your interests</h3><button id="recsClose">Done</button></div>
   </div>
   <div class="rbody" id="recs"></div>
 </dialog>
@@ -679,6 +682,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=56"></script>
+<script src="app.js?v=57"></script>
 </body>
 </html>
