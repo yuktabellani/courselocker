@@ -112,6 +112,10 @@ keep serving the old copy.
   (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
+- **Custom courses** ("Not listed? Add your own"): typing shows a type-ahead of catalog courses (`suggestCourses`: every
+  typed word starts a word of the name, 2 = II; else a typo match from `closestCourse`); clicking one adds the catalog
+  course instead. Custom cards have ✎ (`openEdit`/`setupEdit`, `#editDlg`) to fix the name, credits or subject, with the
+  same suggestions ("Use …" swaps in the catalog course).
 
 ## Rules taken from the FISD guides (don't change without a source)
 - 26 credits on the Distinguished plan: Eng 4, Math 4 (Alg I, Geometry, Alg II), Sci 4 (Biology +

@@ -354,8 +354,9 @@ function cardHTML(u, inSummer) {
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
   const warn = first && p.warn.length ? `<span class="wi" title="${esc(p.warn.join("\n"))}">⚠️</span>` : "";
   const title = `${c.name}${g ? ` · GPA ${g.w}` : ""}${first ? " · drag to move it to another year" : ""}`;
-  return `<div class="card ${first && p.warn.length ? "haswarn" : ""} ${p.e.uid === lastAdded ? "flash" : ""}" data-drag="${p.y}:${p.e.uid}">
+  return `<div class="card ${c.custom ? "iscustom" : ""} ${first && p.warn.length ? "haswarn" : ""} ${p.e.uid === lastAdded ? "flash" : ""}" data-drag="${p.y}:${p.e.uid}">
     <div class="nm" title="${esc(title)}">${warn}${esc(c.name)}</div>
+    ${c.custom && first ? `<button class="ed" title="Edit" aria-label="Edit ${esc(c.name)}" data-edit="${p.y}:${p.e.uid}">✎</button>` : ""}
     <button class="x" title="Remove" aria-label="Remove ${esc(c.name)}" data-rm="${p.y}:${p.e.uid}">×</button>
     <div class="meta">${meta.join(" · ")}${g && g.w !== "5.0" ? gpaPill(c, "") : ""}</div>
     ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1}/${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
@@ -679,6 +680,92 @@ const fits = (y, credit) => !limited(y) || periodsUsed(y) + credit <= MAX_PERIOD
 const noRoomMsg = (y, name, credit) => openPeriods(y)
   ? `${GRADE_NAME[y]} has ${plural(openPeriods(y), "open period")}, and <b>${esc(name)}</b> needs ${fmt(credit)}. Remove a course first.`
   : `${GRADE_NAME[y]} is full: all ${MAX_PERIODS} periods are used. Remove a course to add <b>${esc(name)}</b>.`;
+
+// ---------- custom courses: typo help and editing ----------
+// The catalog course a typed name most likely means ("Geometry Advenced" → Geometry Advanced), or null.
+const ROMAN = { 1: "i", 2: "ii", 3: "iii", 4: "iv", 5: "v" }; // "Spanish 2" = Spanish II
+const normName = (s) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\b([1-5])\b/g, (_, d) => ROMAN[d]).replace(/\s+/g, " ").trim();
+function editDist(a, b) {
+  if (Math.abs(a.length - b.length) > 3) return 99;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function closestCourse(name) {
+  const n = normName(name);
+  if (n.length < 4) return null;
+  let best = null, bd = 99;
+  CAT.forEach((c) => { const d = editDist(n, normName(c.name)); if (d < bd) { bd = d; best = c; } });
+  return best && bd <= (n.length >= 6 ? Math.max(2, Math.floor(n.length / 6)) : 1) ? best : null; // a typo or two
+}
+// Type-ahead: catalog courses whose name has every typed word (as the start of a word), names starting with it first;
+// with no match, the course a typo most likely means.
+function suggestCourses(name) {
+  const n = normName(name);
+  if (n.length < 2) return { list: [] };
+  const words = n.split(" ");
+  const list = CAT.filter((c) => { const cw = normName(c.name).split(" "); return words.every((w) => cw.some((x) => (/^[iv]+$/.test(w) ? x === w : x.startsWith(w)))); })
+    .sort((a, b) => normName(b.name).startsWith(n) - normName(a.name).startsWith(n)).slice(0, 6); // then catalog order
+  if (list.length) return { list };
+  const c = closestCourse(name);
+  return { list: c ? [c] : [], typo: !!c };
+}
+let editing = null; // {y, uid}
+function openEdit(y, id) {
+  const e = state.years[y].find((x) => x.uid === id); if (!e?.custom) return;
+  editing = { y, uid: id };
+  $("#eName").value = e.custom.name;
+  $("#eCredit").value = String(+e.custom.credit);
+  $("#eCounts").value = e.custom.counts || "";
+  $("#eErr").hidden = true;
+  showMean("#eName", "#eMean");
+  $("#editDlg").showModal();
+  $("#eName").focus();
+}
+function showMean(input, box) {
+  const { list, typo } = suggestCourses($(input).value);
+  $(box).hidden = !list.length;
+  if (list.length) $(box).innerHTML = `<span>${typo ? "Did you mean" : "From the course list:"}</span>` +
+    list.map((c) => `<button type="button" class="sm" data-usecat="${c.id}" title="Use ${esc(c.name)} from the course list">${esc(c.name)}${typo ? "?" : ""}</button>`).join("");
+}
+function setupEdit() {
+  $("#eCounts").innerHTML = $("#cCounts").innerHTML;
+  $("#eName").oninput = () => { $("#eErr").hidden = true; showMean("#eName", "#eMean"); };
+  $("#eCancel").onclick = () => $("#editDlg").close();
+  $("#editDlg").onclick = (ev) => { if (ev.target.id === "editDlg") $("#editDlg").close(); };
+  const entry = () => state.years[editing.y].find((x) => x.uid === editing.uid);
+  // replace the custom course with the catalog course it meant, in the same place
+  $("#eMean").onclick = (ev) => {
+    const id = ev.target.closest("[data-usecat]")?.dataset.usecat; if (!id) return;
+    const e = entry(), c = BY_ID[id], y = editing.y;
+    if (!fits(y, c.credit - +e.custom.credit)) { $("#eErr").innerHTML = noRoomMsg(y, c.name, c.credit); $("#eErr").hidden = false; return; }
+    const i = state.years[y].indexOf(e);
+    state.years[y][i] = { uid: e.uid, id };
+    $("#editDlg").close(); render(); toast(`Changed to <b>${esc(c.name)}</b> from the course list.`);
+  };
+  $("#eForm").onsubmit = (ev) => {
+    ev.preventDefault();
+    const e = entry(), y = editing.y, name = $("#eName").value.trim(), credit = +$("#eCredit").value;
+    if (!name) { $("#eErr").textContent = "Enter the course name."; $("#eErr").hidden = false; return $("#eName").focus(); }
+    if (!fits(y, credit - +e.custom.credit)) { $("#eErr").innerHTML = noRoomMsg(y, name, credit); $("#eErr").hidden = false; return; }
+    e.custom = { name, credit, counts: $("#eCounts").value };
+    $("#editDlg").close(); render();
+  };
+  // the same help while typing a new course in the picker
+  $("#cName").addEventListener("input", () => showMean("#cName", "#cMean"));
+  $("#cMean").onclick = (ev) => {
+    const id = ev.target.closest("[data-usecat]")?.dataset.usecat; if (!id) return;
+    const c = BY_ID[id];
+    if (!fits(pickYear, c.credit)) return toast(noRoomMsg(pickYear, c.name, c.credit));
+    if (!c.rep && R.P.some((p) => p.c.id === id)) return toast(`<b>${esc(c.name)}</b> is already in your plan.`);
+    addEntry(pickYear, { id });
+    $("#picker").close(); $("#cName").value = ""; $("#cMean").hidden = true; renderPicker();
+  };
+}
 
 function addEntry(y, entry, quiet) {
   const credit = entry.custom ? +entry.custom.credit : BY_ID[entry.id]?.credit || 0;
@@ -1234,7 +1321,10 @@ function init() {
     const a = e.target.closest("[data-add]"), r = e.target.closest("[data-rm]");
     if (a) { const [y, b] = a.dataset.add.split(":"); openPicker(+y, b); }
     if (r) { const [y, u] = r.dataset.rm.split(":"); state.years[y] = state.years[y].filter((x) => x.uid !== u); render(); }
+    const ed = e.target.closest("[data-edit]");
+    if (ed) { const [y, u] = ed.dataset.edit.split(":"); openEdit(+y, u); }
   });
+  setupEdit();
 
   // recommendations dialog
   $("#btnRecs").onclick = () => { renderRecs(); $("#recsDlg").showModal(); };
@@ -1280,7 +1370,7 @@ function init() {
     if (!name) return $("#cName").focus();
     if (!addEntry(pickYear, { custom: { name, credit: +$("#cCredit").value, counts: $("#cCounts").value } })) return;
     $("#picker").close();
-    $("#cName").value = ""; renderPicker();
+    $("#cName").value = ""; $("#cMean").hidden = true; renderPicker();
   };
 
   // ⋯ menu

@@ -200,6 +200,11 @@
   .card:hover .x,.card .x:focus-visible{opacity:1}
   @media (hover:none){.card .x{opacity:.6}}
   .card .x:hover{color:var(--bad)}
+  .card .ed{position:absolute;top:4px;right:22px;border:0;background:none;color:var(--faint);padding:0 4px;font-size:13px;line-height:1;opacity:0;cursor:pointer}
+  .card:hover .ed,.card .ed:focus-visible{opacity:1}
+  @media (hover:none){.card .ed{opacity:.6}}
+  .card .ed:hover{color:var(--brand)}
+  .card.iscustom .nm{padding-right:34px}
   .card .wi{font-size:11px;cursor:help;margin-right:2px}
   .card.haswarn{background:#fffbf3;border-color:#f2d3a6}
   .row-eng .card{--c:#2563eb}.row-math .card{--c:#7c3aed}.row-sci .card{--c:#0d9488}
@@ -305,6 +310,16 @@
   .custom{border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px}
   .custom input,.custom select{padding:6px 8px;border:1px solid var(--line);border-radius:7px}
 
+  /* edit a custom course */
+  #editDlg{width:min(440px,94vw)}
+  .ebody{padding:14px 18px 6px;display:flex;flex-direction:column;gap:12px}
+  .efield{display:flex;flex-direction:column;gap:5px;font-weight:600;font-size:13.5px;flex:1;min-width:0}
+  .efield input,.efield select{font:inherit;font-weight:400;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .erow{display:flex;gap:12px;flex-wrap:wrap}
+  .efoot{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px 16px}
+  .cmean{flex-basis:100%;background:var(--brand2);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cmean[hidden]{display:none}
+  .cmean button{font-size:12.5px;padding:4px 10px}
   /* recommendations dialog */
   #recsDlg{width:min(1100px,96vw)}
   .rbody{overflow:auto;max-height:calc(90vh - 120px);padding:12px 16px 16px}
@@ -401,7 +416,7 @@
   @media print{
     #welcome{display:none!important}
     @page{size:landscape;margin:10mm}
-    header .spacer ~ *,.sadd,.card .x,.noprint{display:none!important}
+    header .spacer ~ *,.sadd,.card .x,.card .ed,.noprint{display:none!important}
     header{position:static;border-bottom:2px solid #000}
     body{background:#fff;font-size:11px}
     main{padding:6px 0}
@@ -500,7 +515,7 @@
   <div class="mlist" id="pickList"></div>
   <div class="custom">
     <b>Not listed?</b> Add your own:
-    <input id="cName" placeholder="Course name" size="22">
+    <input id="cName" placeholder="Start typing a course name" size="26" autocomplete="off">
     <select id="cCredit"><option>1</option><option>0.5</option><option>2</option><option>3</option></select>
     <select id="cCounts">
       <option value="">Elective</option><option value="eng">English</option><option value="math">Math</option>
@@ -509,7 +524,24 @@
       <option value="tech">Technology</option><option value="speech">Speech</option>
     </select>
     <button class="primary" id="cAdd">Add</button>
+    <div class="cmean" id="cMean" hidden></div>
   </div>
+</dialog>
+
+<dialog id="editDlg" aria-labelledby="eTitle">
+  <form id="eForm" novalidate>
+    <div class="mhead"><div class="row"><h3 id="eTitle">✎ Edit course</h3></div></div>
+    <div class="ebody">
+      <label class="efield">Course name<input id="eName" maxlength="80" autocomplete="off"></label>
+      <div class="cmean" id="eMean" hidden></div>
+      <div class="erow">
+        <label class="efield">Credits<select id="eCredit"><option>1</option><option>0.5</option><option>2</option><option>3</option></select></label>
+        <label class="efield">Counts toward<select id="eCounts"></select></label>
+      </div>
+      <div class="werr" id="eErr" hidden></div>
+    </div>
+    <div class="efoot"><button type="button" id="eCancel">Cancel</button><button class="primary" type="submit">Save</button></div>
+  </form>
 </dialog>
 
 <dialog id="recsDlg">
@@ -613,6 +645,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
