@@ -1,4 +1,8 @@
-# CLAUDE.md: FISD 4-Year High School Planner
+# CLAUDE.md: CourseLocker (FISD 4-Year High School Planner)
+
+The app's name is **CourseLocker**: repo `yuktabellani/courselocker`, Vercel project `courselocker`, live at
+https://courselocker.vercel.app (the old fisd-4-year-planner.vercel.app redirects there). publik's `APP_SLUG` stays
+`fisd-4-year` (it must not change). Supabase Auth allows both addresses' `/api/auth/callback`.
 
 Hosted website: Vercel (functions in `api/`, static files in `public/`) + Supabase (Google sign-in,
 `plans` table) + publik (sign-in gate, usage counting, AI). `/` is rewritten to `api/page.js`, which

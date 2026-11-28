@@ -949,7 +949,7 @@ function welcomeWords() {
   $("#wRest").hidden = wMode === "new" && !wWho;
   $("#wKidsQ").hidden = !(wMode === "new" && wWho === "child");
   $("#wNameQ").hidden = $("#wGradQ").hidden = wMode === "new" && wWho === "child";
-  $("#wTitle").textContent = wMode === "child" ? `🎓 Let's plan ${first ? first + "'s" : "your child's"} high school` : "🎓 Welcome! Let's plan high school.";
+  $("#wTitle").textContent = wMode === "child" ? `🎓 Let's plan ${first ? first + "'s" : "your child's"} high school` : "🎓 Welcome to CourseLocker! Let's plan high school.";
   $("#wLead").textContent = forKid ? "A few quick questions, then we'll suggest courses that fit your child. You can change any of this later."
     : "A few quick questions, then we'll suggest courses that fit you. You can change any of this later.";
   $("#wNameLabel").textContent = forKid ? "Your child's first name" : "What's your name?";

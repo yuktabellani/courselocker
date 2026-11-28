@@ -1,4 +1,6 @@
-# FISD 4-Year High School Planner
+# CourseLocker
+
+A 4-year high school course planner for Frisco ISD, at https://courselocker.vercel.app.
 
 A planner for Frisco ISD students to build a 4-year high school plan and see, as they
 add courses, which graduation requirements are met and which are still open.

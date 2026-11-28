@@ -1,4 +1,4 @@
--- FISD 4-Year Planner: run once in Supabase → SQL Editor.
+-- CourseLocker (FISD 4-Year Planner): run once in Supabase → SQL Editor.
 
 -- Each student's plan. Row-level security: a student reads and writes only their own row.
 create table if not exists public.plans (
