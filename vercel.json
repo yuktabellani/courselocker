@@ -3,9 +3,22 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/", "destination": "/api/page" }],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/page"
+    }
+  ],
   "functions": {
-    "api/page.js": { "includeFiles": "app/index.html" },
-    "api/read-courses.js": { "maxDuration": 120 }
+    "api/page.js": {
+      "includeFiles": "app/index.html"
+    },
+    "api/read-courses.js": {
+      "maxDuration": 120
+    },
+    "api/chat.js": {
+      "maxDuration": 60,
+      "includeFiles": "public/{courses,interests}.js"
+    }
   }
 }

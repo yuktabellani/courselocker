@@ -60,6 +60,8 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   courses sit at the bottom of the year they follow (after 8th–11th grade).
 - **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
   requirement, and things to check.
+- **💬 Ask**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
+  add the courses it suggests (runs through publik).
 - **Course ideas**: recommended course pathways based on the student's interests.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
   at least 6 credits in 11th–12th).

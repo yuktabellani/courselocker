@@ -128,6 +128,30 @@
   .pwhen[hidden]{display:none}
   .pwhen button{font-size:13px;padding:5px 14px;border:0;border-radius:8px;background:none;color:#4b5563}
   .pwhen button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+  /* planning assistant: a panel on the right */
+  .chatbtn{font-weight:600}
+  .chat{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;border-left:1px solid var(--line);
+    box-shadow:-8px 0 24px rgba(15,23,42,.12);z-index:60;display:flex;flex-direction:column}
+  .chat[hidden]{display:none}
+  .chat-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  .chat-h b{flex:1;font-size:15px}
+  .chat-h .link{background:none;border:0;color:var(--brand);font-size:12.5px;text-decoration:underline;cursor:pointer;padding:0}
+  .chat-log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#fafbfc}
+  .cm{max-width:92%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;white-space:normal}
+  .cm.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+  .cm.bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+  .cm.bot ul{margin:4px 0;padding-left:18px}
+  .cm.err{border-color:#f2d3a6;background:var(--warnbg)}
+  .cm .chadd{display:inline-block;margin:4px 4px 0 0;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px dashed #9db3dc;background:#fff;color:var(--brand)}
+  .cm .chadd:disabled{border-style:solid;color:var(--ok);border-color:#bfe5cc;background:var(--okbg)}
+  .cm.typing{color:var(--muted);font-style:italic}
+  .chat-start{display:flex;flex-direction:column;gap:6px}
+  .chat-start p{margin:0 0 4px;color:var(--muted);font-size:13px}
+  .chat-start button{text-align:left;font-size:13px;padding:8px 11px;border-radius:10px;background:#fff}
+  .chat-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+  .chat-f textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:13.5px}
+  .chat-f textarea:focus{outline:2px solid #bcd0f2;border-color:var(--brand)}
+  .chat-foot{font-size:11px;color:var(--faint);padding:0 12px 10px}
   .tracker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
   .trk-h{display:flex;flex-direction:column;gap:1px;margin:0 2px 8px}
   .trk-h b{font-size:14px}
@@ -344,6 +368,7 @@
   <label class="field">Name <input id="stuName" placeholder="Your name"></label>
   <label class="field">Class of <select id="startYear"></select></label>
   <div class="spacer"></div>
+  <button id="btnChat" class="chatbtn">💬 Ask</button>
   <button class="primary" id="btnRecs">⭐ Course ideas</button>
   <details class="menu" id="moreMenu">
     <summary title="More options">⋯</summary>
@@ -384,6 +409,15 @@
     </aside>
   </div>
   <div class="toast" id="toast" hidden></div>
+  <aside id="chat" class="chat" hidden aria-label="Planning assistant">
+    <div class="chat-h"><b>💬 Ask about your plan</b><button id="chatNew" class="link" type="button">New chat</button><button id="chatClose" class="pclose" type="button" aria-label="Close">✕</button></div>
+    <div class="chat-log" id="chatLog" aria-live="polite"></div>
+    <form class="chat-f" id="chatForm">
+      <textarea id="chatIn" rows="2" maxlength="1500" placeholder="Ask about courses, sequences, summer, GPA…" aria-label="Your question"></textarea>
+      <button class="primary" type="submit" id="chatSend">Send</button>
+    </form>
+    <div class="chat-foot">AI answers can be wrong; confirm with your counselor. Uses your publik account.</div>
+  </aside>
 </main>
 <p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
 
@@ -486,6 +520,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=41"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>

@@ -292,6 +292,7 @@ function render() {
   renderGrid();
   renderLower();
   renderCoach();
+  if (!$("#chat").hidden && !chatBusy) renderChat();
   if ($("#recsDlg").open) renderRecs();
   save();
 }
@@ -962,6 +963,7 @@ function setupWelcome() {
 
 // ---------- Events ----------
 function init() {
+  setupChat();
   const sy = $("#startYear");
   for (let y = nowYear - 3; y <= nowYear + 4; y++) sy.insertAdjacentHTML("beforeend", `<option value="${y}">${y + 4} (9th grade starts fall ${y})</option>`);
   syncHeader();
@@ -1083,6 +1085,103 @@ function init() {
   render();
   if (!state.onboarded) showWelcome();
 }
+
+// ---------- Planning assistant (💬 Ask) ----------
+// The conversation lives only in this page; each question sends the recent messages and a text summary of the plan
+// to /api/chat (the AI runs through the student's publik account). [[add:id:year]] in a reply becomes an Add button.
+let chatMsgs = [], chatBusy = false;
+function planSummary() {
+  const yrs = ALL_Y.map((y) => {
+    const cs = state.years[y].map((e) => { const c = courseOf(e); return c ? `${c.name}${c.custom ? "" : ` [${c.id}]`}` : null; }).filter(Boolean);
+    const head = isSummer(y) ? `${GRADE_NAME[y]} (summer ${state.start + (y - 8.5)})` : `${GRADE_NAME[y]} (${syLabel(y)})`;
+    const load = limited(y) ? `, ${fmt(periodsUsed(y))} of 8 periods` : "";
+    return `${head}${load}: ${cs.length ? cs.join("; ") : "nothing planned"}`;
+  });
+  const reqs = R.reqs.map((r) => {
+    const st = reqStatus(r);
+    return `${r.label}: ${fmt(r.got)} of ${fmt(r.need)}${r.ok ? " (done)" : ` (${st.txt}${st.missing.length ? `; still needs ${st.missing.join(", ")}` : ""})`}`;
+  });
+  const ints = INTERESTS.filter((i) => state.interests.includes(i.key)).map((i) => i.label);
+  const paths = PATHS.filter((p) => p.steps.some(stepPlanned)).map((p) => `${p.name}: ${p.steps.filter(stepPlanned).length} of ${p.steps.length} steps planned`);
+  const warns = R.P.flatMap((p) => p.warn.map((w) => `${p.c.name} (${GRADE_NAME[p.y]}): ${w}`));
+  return [`Class of ${state.start + 4}; currently in ${gradeNow() <= 8 ? "middle school" : ord(gradeNow()) + " grade"} (school year ${SY_NOW}-${SY_NOW + 1}).`,
+    `Graduation plan: ${state.program === "DLA" ? "Distinguished (26 credits)" : "Foundation (25 credits)"}. Planned: ${fmt(R.total)} of ${R.totalNeed} credits.`,
+    `Interests: ${ints.join(", ") || "not chosen"}.`,
+    state.focus !== "all" ? `Right now they're planning just ${GRADE_NAME[state.focus]}.` : "",
+    "Years:", ...yrs.map((x) => "- " + x),
+    "Requirements:", ...reqs.map((x) => "- " + x),
+    paths.length ? "Pathways started: " + paths.join("; ") : "",
+    warns.length ? "Things to check: " + warns.join("; ") : ""].filter(Boolean).join("\n");
+}
+function chatText(t) {
+  // escape, then **bold**, bullet lines, and the add tags as buttons
+  const lines = esc(t).split("\n");
+  let html = "", inList = false;
+  lines.forEach((l) => {
+    const m = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (m && !inList) { html += "<ul>"; inList = true; }
+    if (!m && inList) { html += "</ul>"; inList = false; }
+    html += m ? `<li>${m[1]}</li>` : l.trim() ? `${l}<br>` : "";
+  });
+  if (inList) html += "</ul>";
+  return html.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\[\[add:([a-z0-9]+):([0-9.]+)\]\](<br>)?/gi, (m, id, y) => {
+    const c = BY_ID[id], yr = +y;
+    if (!c || !ALL_Y.includes(yr)) return "";
+    const has = !c.rep && R.P.some((p) => p.c.id === id);
+    return `<button type="button" class="chadd" data-chadd="${id}:${yr}" ${has ? "disabled" : ""}>${has ? "✓" : "+"} ${esc(c.name)} → ${esc(GRADE_NAME[yr])}</button> `;
+  });
+}
+function renderChat() {
+  const log = $("#chatLog");
+  if (!chatMsgs.length) {
+    const ints = INTERESTS.filter((i) => state.interests.includes(i.key));
+    const starters = [
+      gradeNow() <= 8 ? "What should I take in 9th grade?" : `What should I take next year?`,
+      ints[0] ? `What's the best course sequence for ${ints[0].label}?` : "How do pathways and endorsements work?",
+      "Which courses can I take in summer school?",
+      "Am I on track to graduate?",
+      "Should I take AP or Advanced courses?",
+    ];
+    log.innerHTML = `<div class="chat-start"><p>Hi${state.name ? " " + esc(state.name) : ""}! I know FISD's graduation rules and course catalog, and I can see your plan. Ask me anything, or try:</p>
+      ${starters.map((q) => `<button type="button" data-chq="${esc(q)}">${esc(q)}</button>`).join("")}
+      ${HOSTED ? "" : `<p style="margin-top:8px">The assistant works on the website after you sign in.</p>`}</div>`;
+    return;
+  }
+  log.innerHTML = chatMsgs.map((m) => `<div class="cm ${m.role === "user" ? "user" : "bot"} ${m.err ? "err" : ""}">${m.role === "user" ? esc(m.content) : chatText(m.content)}${m.link ? ` <a href="${esc(m.link)}" target="_blank" rel="noopener">Add credit</a>` : ""}</div>`).join("")
+    + (chatBusy ? `<div class="cm bot typing">Thinking…</div>` : "");
+  log.scrollTop = log.scrollHeight;
+}
+async function askChat(q) {
+  q = q.trim();
+  if (!q || chatBusy) return;
+  chatMsgs.push({ role: "user", content: q });
+  if (!HOSTED) { chatMsgs.push({ role: "assistant", content: "The assistant works on the website after you sign in with Google and publik.", err: true }); return renderChat(); }
+  chatBusy = true; $("#chatSend").disabled = true; renderChat();
+  try {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-planner": "1" },
+      body: JSON.stringify({ plan: planSummary(), messages: chatMsgs.filter((m) => !m.err).map(({ role, content }) => ({ role, content })) }) });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) chatMsgs.push({ role: "assistant", content: body.reply });
+    else chatMsgs.push({ role: "assistant", content: body.error?.message || "Something went wrong. Try again.", err: true, link: body.error?.top_up_url });
+  } catch {
+    chatMsgs.push({ role: "assistant", content: "Couldn't reach the planner. Check your connection and try again.", err: true });
+  }
+  chatBusy = false; $("#chatSend").disabled = false; renderChat();
+}
+function setupChat() {
+  $("#btnChat").onclick = () => { const c = $("#chat"); c.hidden = !c.hidden; if (!c.hidden) { renderChat(); $("#chatIn").focus(); } };
+  $("#chatClose").onclick = () => ($("#chat").hidden = true);
+  $("#chatNew").onclick = () => { if (!chatBusy) { chatMsgs = []; renderChat(); $("#chatIn").focus(); } };
+  $("#chatForm").onsubmit = (e) => { e.preventDefault(); const q = $("#chatIn").value; $("#chatIn").value = ""; askChat(q); };
+  $("#chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chatForm").requestSubmit(); } };
+  $("#chatLog").onclick = (e) => {
+    const q = e.target.closest("[data-chq]"); if (q) return askChat(q.dataset.chq);
+    const a = e.target.closest("[data-chadd]"); if (!a || a.disabled) return;
+    const [id, y] = a.dataset.chadd.split(":");
+    if (addEntry(+y, { id })) renderChat();
+  };
+}
+
 function syncHeader() {
   $("#stuName").value = state.name || "";
   $("#startYear").value = state.start;
