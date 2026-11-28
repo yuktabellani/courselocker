@@ -320,6 +320,7 @@ function cardHTML(u, inSummer) {
   const first = p.units[0] === u;
   const others = Object.entries(u.alloc).filter(([b]) => b !== u.row);
   const meta = [`${fmt(u.c)} cr`];
+  const bp = !c.custom && bestPath(c.id);
   if (gpaWeight(c)) meta.push(gpaPill(c));
   if (c.lv) meta.push(`<span class="lv">${LV_LABEL[c.lv]}</span>`);
   if (inSummer) meta.push(`<span class="to">→ ${BUCKET_LABEL[u.row]}</span>`);
@@ -329,6 +330,7 @@ function cardHTML(u, inSummer) {
     <div class="nm" title="${esc(c.name)}">${esc(c.name)}</div>${warn}
     <button class="x" title="Remove" data-rm="${p.y}:${p.e.uid}">×</button>
     <div class="meta">${meta.join(" · ")}</div>
+    ${bp && first ? `<div class="pstep" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1} of ${bp.path.steps.length} · ${esc(bp.path.name)}</div>` : ""}
   </div>`;
 }
 
@@ -511,12 +513,18 @@ function coachSteps() {
       { b: "elective", label: "Electives", sub: "Anything you enjoy" },
       ...(y >= 11 ? [{ b: "", q: "late arrival", label: "Late Arrival / Early Release", sub: "A shorter day" }] : []),
     ];
-    const fresh = (c) => !c.tags.some((t) => CORE_TAGS.has(t) && R.tags.has(t)); // not a 2nd English IV etc.
+    const fresh = (c) => c.rep || !c.tags.some((t) => R.tags.has(t)); // not another version of a planned course (English IV, CS I …)
     const fit = CAT.filter((c) => canPlace(c, y) && c.credit > 0 && fresh(c));
-    // quick picks: one course for each subject still required, then courses for their interests
-    const reqPicks = need.map((r) => pick(fit.filter((c) => countsFor(c, r.k) && (r.k !== "wl" || (R.bestLang ? c.lang === R.bestLang : !c.pre.length))
-      && (mine.has(c.id) || !c.lv)), 1)[0]).filter(Boolean);
-    let opts = [...new Set([...reqPicks, ...pick(fit.filter((c) => mine.has(c.id)), 4)])].slice(0, 4);
+    // quick picks: one course for each subject still required (the next course in a started sequence when it counts),
+    // then the next course in each sequence, then courses for their interests
+    const nextSteps = nextPathSteps(y).map((x) => x.c).filter((c) => fresh(c));
+    const reqPicks = need.map((r) => {
+      const counts = fit.filter((c) => countsFor(c, r.k) && (r.k !== "wl" || (R.bestLang ? c.lang === R.bestLang : !c.pre.length)) && (mine.has(c.id) || !c.lv));
+      return counts.find((c) => nextSteps.includes(c)) || pick(counts, 1)[0];
+    }).filter(Boolean);
+    let opts = [...new Set([...reqPicks, ...nextSteps, ...pick(fit.filter((c) => mine.has(c.id)), 4)])];
+    if (nextSteps.length && !opts.slice(0, 4).some((c) => nextSteps.includes(c))) opts.splice(3, 0, nextSteps[0]);
+    opts = opts.slice(0, 4);
     if (!opts.length) opts = fit.filter((c) => !c.lv && Math.abs(c.credit - Math.min(open, room)) < 1e-9);
     steps.push({ key: "y:" + y, y, order: 2, title: `Plan your other ${plural(open, "period")}`, bucket: "", cats,
       why: `${y <= 10 ? `${GRADE_NAME[y]} is a full 8-period day.` : `FISD requires at least 6 credits in ${GRADE_NAME[y]} (8 periods max).`} After your core classes, students use the rest for:`,
@@ -680,6 +688,31 @@ function interestIds() {
   });
   return out;
 }
+// ---------- Course sequences (pathways from the guide's Endorsement Pathway pages, in interests.js) ----------
+// Every pathway, once (a pathway can appear under more than one interest), and for each course the pathways it is in.
+const PATHS = [], PATH_OF = new Map();
+INTERESTS.forEach((i) => i.paths.forEach((p) => {
+  if (PATHS.some((x) => x.name === p.name)) return;
+  const path = { name: p.name, icon: i.icon, steps: p.steps };
+  PATHS.push(path);
+  p.steps.forEach((st, n) => st.ids.forEach((id) => { if (!PATH_OF.has(id)) PATH_OF.set(id, []); PATH_OF.get(id).push({ path, n }); }));
+}));
+const shortName = (id) => (BY_ID[id]?.name || id).replace(/\s*\((CTEC|CTE Center|FHS)[^)]*\)/g, "").replace(/ – .*$/, "");
+const stepPlanned = (st) => st.ids.find((id) => R.P.some((p) => p.c.id === id));
+// The pathway a course belongs to that the student has gone furthest in (or the first one).
+function bestPath(id) {
+  const list = PATH_OF.get(id) || [];
+  return list.map((x) => ({ ...x, done: x.path.steps.filter(stepPlanned).length })).sort((a, b) => b.done - a.done)[0];
+}
+// The next unplanned step in each pathway the student has started, for grade y (used by the coach's quick picks).
+function nextPathSteps(y) {
+  return PATHS.filter((p) => p.steps.some(stepPlanned)).flatMap((p) => {
+    const i = p.steps.findIndex((st) => !stepPlanned(st));
+    if (i < 0) return [];
+    return p.steps[i].ids.map((id) => BY_ID[id]).filter((c) => c && canPlace(c, y)).slice(0, 1).map((c) => ({ c, path: p, n: i }));
+  });
+}
+
 function renderRecs() {
   const where = new Map(R.P.map((p) => [p.c.id, p.y]));
   const chosen = INTERESTS.filter((i) => state.interests.includes(i.key));
@@ -758,10 +791,11 @@ function renderPicker() {
   $("#pickSubj").innerHTML = SUBJ.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cnt}" class="${k === cnt ? "on" : ""}" data-subj="${k}">${l}</button>`).join("");
   // prerequisites must be planned in an earlier year (summer school also requires its own, e.g. Biology for Medical Terminology)
   const hasPre = (c) => preOk(c, pickYear) && (!isSummer(pickYear) || (SUMMER_PRE[c.id] || []).every((t) => priorUnknown(pickYear) || R.P.some((q) => q.y < pickYear && q.c.tags.includes(t))));
-  let cant = 0;
+  const can = (c) => eligible(c, pickYear) && hasPre(c);
   const inPlan = new Set(R.P.map((p) => p.c.id));
   const toks = q.split(/\s+/).filter(Boolean);
-  const list = CAT.filter((c) => {
+  // the search, level, subject and "still need" filters; whether they can take it now is separate
+  const base = CAT.filter((c) => {
     if (!forMyClass(c)) return false;
     const cc = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
     if (cnt === "elective" ? cc.length : cnt && !cc.includes(cnt)) return false;
@@ -769,39 +803,71 @@ function renderPicker() {
     const hay = (c.name + " " + c.dept + " " + (c.lv ? LV_LABEL[c.lv] : "") + " " + c.paths.join(" ") + " " + (SEARCH_WORDS[c.id] || "")).toLowerCase();
     if (toks.length && !toks.every((t) => hay.includes(t))) return false;
     if (onlyNeed && !fillsNeed(c).length) return false;
-    if (!eligible(c, pickYear) || !hasPre(c)) { cant++; if (!showAll) return false; }
     return true;
   });
+  const baseIds = new Set(base.map((c) => c.id));
+  const cant = base.filter((c) => !can(c)).length;
   $("#pickAllTxt").textContent = `Show courses I can't take yet${cant ? ` (${cant})` : ""}`;
   $("#pickAllTxt").parentElement.title = isSummer(pickYear) ? "Courses FISD summer school doesn't offer for this grade, or whose prerequisites aren't in your plan"
     : "Courses for other grades, or whose prerequisites aren't in an earlier year of your plan";
-  const groups = {};
   FOR_YOU = interestIds();
-  const can = (c) => eligible(c, pickYear) && hasPre(c);
-  const ok = list.filter(can), later = list.filter((c) => !can(c));
-  const mine = ok.filter((c) => FOR_YOU.has(c.id));
-  if (mine.length) groups["⭐ Recommended for your interests"] = mine;
-  ok.forEach((c) => (groups[c.dept] ||= []).push(c));
-  if (later.length) groups[`Can't take yet in ${isSummer(pickYear) ? "the " + GRADE_NAME[pickYear].toLowerCase() : GRADE_NAME[pickYear]}`] = later; // only with the switch on
-  $("#pickList").innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([d, cs]) => `<h4>${esc(d)}</h4>` + cs.map((c) => {
-    const planned = inPlan.has(c.id) && !c.rep, noRoom = !planned && !fits(pickYear, c.credit), dis = planned || noRoom;
+
+  const row = (c, inPath) => {
+    const planned = inPlan.has(c.id) && !c.rep, noRoom = !planned && !fits(pickYear, c.credit);
     const notYet = !eligible(c, pickYear) ? (isSummer(pickYear) ? "Not offered in FISD summer school for this grade" : `For grade${c.gmin === c.gmax ? "" : "s"} ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}`)
-      : !hasPre(c) ? "Needs a prerequisite first" : "";
+      : !hasPre(c) ? `Take ${c.pre.map((t) => TAG_LABEL[t] || t).join(" or ")} first` : "";
+    const dis = planned || noRoom || (inPath && notYet); // in a pathway, later steps are shown for the sequence, not to add yet
     const fills = fillsNeed(c);
     const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
+    const bp = !inPath && bestPath(c.id);
     return `<div class="opt ${dis ? "dis" : ""}" data-id="${c.id}">
       <div class="l"><div class="nm">${esc(c.name)}</div>
         <div class="meta">${notYet ? `<span class="chip later">${esc(notYet)}</span>` : ""}${gpaPill(c)}${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
           ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
           ${fills.length ? `<span class="chip need" title="Counts toward a graduation requirement you haven't met yet">✓ You still need: ${esc(fills.filter((b) => BUCKET_LABEL[b]).map((b) => BUCKET_LABEL[b]).join(", ") || "this course")}${fills.includes("required course") ? " (required course)" : ""}</span>` : ""}
           ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Offered in FISD summer school to students entering grade ${SUMMER_MIN[c.id]} or later">☀️ Summer: entering ${SUMMER_MIN[c.id]}th+</span>` : ""}
-          ${FOR_YOU.has(c.id) ? `<span class="chip star" title="Matches an interest you picked">For your interest: ${esc(FOR_YOU.get(c.id))}</span>` : ""}</div>
+          ${bp ? `<span class="chip path" title="${esc(bp.path.name)}: ${esc(bp.path.steps.map((st) => st.ids.map(shortName).join(" or ")).join(" → "))}">${bp.path.icon} Step ${bp.n + 1} of ${bp.path.steps.length} · ${esc(bp.path.name)}</span>` : ""}</div>
         ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
-        ${c.pre.length ? `<div class="note">Usually taken after: ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</div>` : ""}
+        ${!inPath && c.pre.length && !notYet ? `<div class="note">Usually taken after: ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</div>` : ""}
       </div>
-      <div class="r">${plural(c.credit, "credit")}<br>Gr ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}${planned ? "<br><b>In plan</b>" : noRoom ? "<br><b>Not enough open periods</b>" : ""}</div>
+      <div class="r">${plural(c.credit, "credit")}<br>Gr ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}${planned ? "<br><b>✓ In plan</b>" : noRoom ? "<br><b>Not enough open periods</b>" : ""}</div>
     </div>`;
-  }).join("")).join("") : `<div class="mempty">No courses match these filters.<br><button type="button" class="sm" data-pclear>Clear filters</button>
+  };
+
+  // 1. Pathways (optional): the ones for their interests or already started, each course in step order.
+  const shown = new Set();
+  let pathHTML = "";
+  const relevant = PATHS.filter((p) => p.steps.some(stepPlanned) ||
+    INTERESTS.some((i) => state.interests.includes(i.key) && i.paths.some((x) => x.name === p.name)));
+  if (relevant.length && !state.hidePaths) {
+    const blocks = relevant.map((p) => {
+      // a finished step shows just the course taken; the others list every choice that matches the filters
+      const steps = p.steps.map((st, i) => ({ st, i, cs: (stepPlanned(st) ? [stepPlanned(st)] : st.ids.filter((id) => baseIds.has(id))).map((id) => BY_ID[id]).filter(Boolean) })).filter((x) => x.cs.length);
+      if (!steps.some((x) => !stepPlanned(x.st))) return ""; // nothing left in it that matches the filters
+      const done = p.steps.filter(stepPlanned).length, next = p.steps.findIndex((st) => !stepPlanned(st));
+      steps.forEach((x) => x.cs.forEach((c) => shown.add(c.id)));
+      return `<details class="pblock" open><summary>${p.icon} <b>${esc(p.name)}</b> <span>${done ? `${done} of ${p.steps.length} planned` : `${p.steps.length} steps`}</span></summary>
+        ${steps.map(({ st, i, cs }) => `<div class="pstep-row ${stepPlanned(st) ? "done" : i === next ? "next" : ""}">
+          <div class="pnum"><b>${stepPlanned(st) ? "✓" : i + 1}</b><small>${st.g}th</small>${i === next ? `<em>Next</em>` : ""}</div>
+          <div class="pcs">${cs.map((c) => row(c, true)).join(`<div class="por">or</div>`)}</div></div>`).join("")}
+      </details>`;
+    }).join("");
+    if (blocks) pathHTML = `<div class="phead"><h4>Pathways for you <span>Course sequences from the FISD guide. Optional.</span></h4><button type="button" class="link" data-ppaths="hide">Hide pathways</button></div>${blocks}`;
+  } else if (relevant.length) {
+    pathHTML = `<div class="phead"><span class="hint">Pathways are hidden.</span><button type="button" class="link" data-ppaths="show">Show pathways</button></div>`;
+  }
+
+  // 2. Everything else, by department; courses already shown in a pathway aren't repeated
+  const list = base.filter((c) => !shown.has(c.id) && (showAll || can(c)));
+  const ok = list.filter(can), later = list.filter((c) => !can(c));
+  const groups = {};
+  const mine = ok.filter((c) => FOR_YOU.has(c.id));
+  if (mine.length) groups["⭐ Also good for your interests"] = mine;
+  ok.filter((c) => !FOR_YOU.has(c.id)).forEach((c) => (groups[c.dept] ||= []).push(c));
+  if (later.length) groups[`Can't take yet in ${isSummer(pickYear) ? "the " + GRADE_NAME[pickYear].toLowerCase() : GRADE_NAME[pickYear]}`] = later; // only with the switch on
+  const rest = Object.entries(groups).map(([d, cs]) => `<h4>${esc(d)}</h4>` + cs.map((c) => row(c, false)).join("")).join("");
+  $("#pickList").innerHTML = pathHTML || rest ? pathHTML + (pathHTML && rest ? `<h4 class="others">All other courses</h4>` : "") + rest
+    : `<div class="mempty">No courses match these filters.<br><button type="button" class="sm" data-pclear>Clear filters</button>
     <div class="hint" style="margin-top:8px">Or add your own course below.</div></div>`;
 }
 
@@ -966,6 +1032,8 @@ function init() {
   ["#pickSearch", "#pickLv", "#pickNeeded", "#pickAll"].forEach((s) => ($(s).oninput = renderPicker));
   $("#pickSubj").onclick = (e) => { const b = e.target.closest("[data-subj]"); if (b) { $("#pickCounts").value = b.dataset.subj; renderPicker(); } };
   $("#pickList").addEventListener("click", (e) => {
+    const pp = e.target.closest("[data-ppaths]");
+    if (pp) { state.hidePaths = pp.dataset.ppaths === "hide"; save(); return renderPicker(); }
     if (!e.target.closest("[data-pclear]")) return;
     $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = ""; $("#pickNeeded").checked = false; renderPicker();
   });

@@ -231,6 +231,25 @@
   .opt .nm{font-weight:560}
   .opt .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
   .opt .note{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .chip.path{background:#eef6f3;color:#1f6f55}
+  .phead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:12px 6px 6px}
+  .phead h4{margin:0}
+  .phead h4 span{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+  .phead .link,.pblock + .phead .link{background:none;border:0;color:var(--brand);font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+  .pblock{border:1px solid var(--line);border-radius:10px;margin:0 4px 10px;background:#fbfcfe}
+  .pblock > summary{cursor:pointer;padding:8px 12px;font-size:13.5px;list-style:revert}
+  .pblock > summary span{color:var(--muted);font-size:12px;margin-left:6px}
+  .pstep-row{display:flex;gap:10px;padding:4px 10px 6px;border-top:1px solid #eef0f3}
+  .pnum{flex:0 0 40px;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:var(--muted)}
+  .pnum b{width:24px;height:24px;border-radius:50%;background:#e9edf3;color:#4b5563;display:grid;place-items:center;font-size:12px}
+  .pnum small{font-size:10.5px;margin-top:2px}
+  .pnum em{font-style:normal;font-size:10px;font-weight:700;color:var(--brand);margin-top:1px}
+  .pstep-row.next .pnum b{background:var(--brand);color:#fff}
+  .pstep-row.done .pnum b{background:var(--okbg);color:var(--ok)}
+  .pcs{flex:1;min-width:0}
+  .por{font-size:11px;color:var(--faint);margin:0 10px;text-transform:uppercase}
+  h4.others{margin-top:16px}
+  .card .pstep{font-size:10.5px;color:#6b7280;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .opt .r{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right}
   .custom{border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px}
   .custom input,.custom select{padding:6px 8px;border:1px solid var(--line);border-radius:7px}
@@ -467,6 +486,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=39"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>

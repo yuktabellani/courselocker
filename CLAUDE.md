@@ -76,6 +76,11 @@ keep serving the old copy.
   the full 4-year plan; ← / → buttons beside the title (`#focusPrev`/`#focusNext`). `priorUnknown()`: high school years
   before the first one with courses count as taken. In the full view such a plan first asks for those years'
   courses (`fullPlanSteps`).
+- **Course sequences** (`PATHS`, `PATH_OF`, `seqHTML`, `bestPath`, `nextPathSteps`): built from the pathways in
+  interests.js. The picker opens with an optional "Pathways for you" section (pathways for their interests or already
+  started): each pathway's steps in order, finished steps ticked, the next step marked, later steps shown but not
+  addable yet; "Hide pathways" sets `state.hidePaths`. Other course rows and plan cards show "Step 2 of 4 · pathway";
+  the coach's quick picks offer the next course in any sequence the student started.
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
