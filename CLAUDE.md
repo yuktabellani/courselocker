@@ -3,7 +3,8 @@
 Static web app (no framework, no build, no dependencies). Users start it with `npm start`
 (Node 23.6+): `server.ts` runs the publik sign-in gate (`publik.ts`, the publik module; keep
 `APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then serves the four
-app files on 127.0.0.1:8765. For development, `python3 -m http.server 8765` still works
+app files on 127.0.0.1:8765, plus `/api/read-courses` and `/api/ai-choice` (AI reading of screenshots;
+`USES_AI = true`). Add any new file the page loads to `FILES` in server.ts. For development, `python3 -m http.server 8765` still works
 (configured in `.claude/launch.json` as "planner").
 
 ## Architecture
@@ -39,6 +40,13 @@ keep serving the old copy.
   (a new plan, or after Start over). Sets `name`, `start` (graduation year − 4), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
+- **Course import** (`import.js`, loaded before app.js): every input becomes lines of text.
+  PDFs via `vendor/pdfjs`; screenshots and scanned PDFs via `POST /api/read-courses` on the Node
+  server (publik API `publik-fast`, or the student's `OPENAI_API_KEY`), so they need `npm start`.
+  `matchLines()` expands abbreviations (`IMP_ABBR`) and matches a line when it holds every word of
+  a course name (longest wins); grade comes from "Grade 10" / "2025-2026" on the line or the
+  heading above it. `impApply()` adds the ticked rows when the welcome form is submitted.
+  Test the matcher with sample lines in Node before changing `IMP_ABBR` or `impClean()`.
 - **`evaluate()`** is the requirement engine. Each placed course becomes credit units, which
   fill buckets greedily (most restrictive first). It tries each world language, plus Computer
   Science counted as World Language first or last, and keeps the version that meets the most

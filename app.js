@@ -620,7 +620,8 @@ function showWelcome() {
   $("#wGrad").value = state.start + 4;
   $("#wGrad").onchange();
   wPicked = new Set(state.interests);
-  $("#wNameErr").hidden = $("#wIntErr").hidden = true;
+  $("#wNameErr").hidden = $("#wIntErr").hidden = $("#wImpErr").hidden = true;
+  impReset();
   renderWelcomeInts();
   $("#welcome").hidden = false;
   $("#welcome").scrollTop = 0;
@@ -645,13 +646,19 @@ function setupWelcome() {
     if (!name) return $("#wName").focus();
     if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
-    Object.assign(state, { name, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key), onboarded: true });
+    Object.assign(state, { name, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key) });
+    const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
+    if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
+    state.onboarded = true;
     if (ints.length) state.endorse = ints[0].endorse; // goal follows the first interest; changeable in the header
     $("#welcome").hidden = true;
     syncHeader(); render();
     if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
-    else toast(`Welcome, ${esc(name)}! Click ⭐ Course ideas anytime to explore by interest.`);
+    const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} you've taken.` : "";
+    if (!ints.length || added) toast(`Welcome, ${esc(name)}!${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
   };
+  $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
+  setupImport();
 }
 
 // ---------- Events ----------

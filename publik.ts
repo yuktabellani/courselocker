@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 export const APP_SLUG = "fisd-4-year";
 export const APP_VERSION = "1.0.0";
 /** false: the app calls no model. It still signs in and counts users; it stores no choice. */
-export const USES_AI = false;
+export const USES_AI = true;
 const ORIGIN = process.env.PUBLIK_ORIGIN || "https://publikhq.com"; // PUBLIK_ORIGIN: tests only
 export const DEFAULT_BASE_URL = `${ORIGIN}/api/v1`;
 /** Ask for a tier, or a vendor/model name from GET /api/v1/models; never a bare vendor model name. */

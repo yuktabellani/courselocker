@@ -25,6 +25,11 @@ computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan*
 
 - **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
   in the header and opens Course ideas for those interests.
+- **Import courses already taken**, on the welcome page: upload a course history or transcript
+  from the school's website (PDF, CSV, text or a screenshot), or paste its text. Course names are
+  matched to the catalog, the grade comes from the school year, and the student checks each match
+  before it's added. Screenshots and scanned PDFs are read by an AI model through publik API (or
+  your own OpenAI-compatible key: `OPENAI_API_KEY=... npm start`).
 - **Requirement tracker** for the 26-credit Distinguished + Endorsement plan (or the
   25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
   Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the
@@ -48,7 +53,10 @@ computer, use **⋯ → Save plan to a file**, then **⋯ → Open a saved plan*
 | `courses.js` | Course catalog (~314 courses), summer list, search keywords |
 | `interests.js` | Interest → recommended pathway data |
 | `server.ts` | Starts the app: Sign in with publik, then serves the planner locally |
-| `publik.ts` | publik module: sign-in gate and usage counting |
+| `import.js` | Course import on the welcome page: reading files, matching names to the catalog |
+| `publik.ts` | publik module: sign-in gate, usage counting and publik API |
+| `vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
+| `AGENTS.md` | publik API notes for coding agents |
 | `publik-app-token.txt` | publik app token (public by design) |
 | `CLAUDE.md` | Notes for an AI coding agent picking up this project |
 | `.claude/launch.json` | Preview-server config for Claude Code |

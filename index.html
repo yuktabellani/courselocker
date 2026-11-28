@@ -229,7 +229,7 @@
   .wcard .lead{margin:6px 0 22px;color:var(--muted)}
   .wq{margin-bottom:20px}
   .wq > label,.wq > .wl{display:block;font-weight:600;margin-bottom:6px}
-  .wq input,.wq select{width:100%;max-width:320px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
+  .wq input:not([type=checkbox]),.wq select{width:100%;max-width:320px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px}
   .wq input:focus,.wq select:focus{outline:2px solid #bcd0f2;border-color:var(--brand)}
   .wq .hint{margin-top:5px}
   .wints{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
@@ -239,6 +239,27 @@
   .wint.on{background:var(--brand2);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
   .wint.unsure{justify-content:center}
   .werr{color:var(--bad);font-size:13px;margin-top:6px}
+  .improw0{display:flex;gap:8px;flex-wrap:wrap}
+  #impPaste{margin-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  #impPaste[hidden]{display:none}
+  #impText{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+  .impstatus{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--brand2)}
+  .impstatus.warn{background:var(--warnbg);color:var(--warn)}
+  .impstatus[hidden]{display:none}
+  .impai{margin-top:6px;display:flex;gap:8px;align-items:center}
+  .imphead{margin-top:10px;font-size:13px}
+  .implist{margin-top:6px;border:1px solid var(--line);border-radius:10px;max-height:320px;overflow:auto}
+  .improw{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line)}
+  .improw:first-child{border-top:0}
+  .improw.off{opacity:.5}
+  .impc{display:flex;gap:8px;align-items:flex-start;min-width:0;cursor:pointer}
+  .impc input{margin-top:3px;flex:none}
+  .impc span{display:flex;flex-direction:column;min-width:0}
+  .impc small{color:var(--faint);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wq .improw select{width:auto;max-width:none;padding:5px 8px;font-size:13px}
+  .wq .improw select.need{border-color:var(--warn);background:var(--warnbg)}
+  .impmiss{margin-top:8px;font-size:12.5px}
+  .impmiss ul{margin:4px 0 0;padding-left:20px;color:var(--muted)}
   .wfoot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:8px}
   .wfoot button{font-size:15px;padding:9px 20px}
 
@@ -377,12 +398,31 @@
       <div class="wints" id="wInts" role="group" aria-labelledby="wIntLabel"></div>
       <div class="werr" id="wIntErr" hidden>Pick at least one, or choose “Not sure yet”.</div>
     </div>
+    <div class="wq">
+      <div class="wl">Already taken some high school courses? <span class="hint" style="font-weight:400">Optional</span></div>
+      <div class="hint" style="margin:0 0 8px">Download your course history or transcript from your school's website (for example Skyward),
+        then upload it here: a PDF, a CSV or text file, or a screenshot. You can also copy the text and paste it.</div>
+      <div class="improw0">
+        <button type="button" id="impFileBtn">📄 Upload a file</button>
+        <button type="button" id="impPasteBtn">📋 Paste text</button>
+        <input type="file" id="impFile" hidden accept=".pdf,.csv,.txt,.png,.jpg,.jpeg,.webp,.gif,application/pdf,text/csv,text/plain,image/*">
+      </div>
+      <div class="hint">Screenshots and scanned PDFs are read by an AI model through publik.</div>
+      <div id="impPaste" hidden>
+        <textarea id="impText" rows="6" placeholder="Paste your course list here"></textarea>
+        <button type="button" class="sm primary" id="impFind">Find courses</button>
+      </div>
+      <div class="impstatus" id="impStatus" hidden role="status"></div>
+      <div id="impReview"></div>
+      <div class="werr" id="wImpErr" hidden></div>
+    </div>
     <div class="wfoot"><button class="primary" type="submit">Start my plan →</button></div>
   </form>
 </section>
 
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
-<script src="app.js?v=15"></script>
+<script src="import.js?v=2"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
