@@ -397,7 +397,6 @@ function apList() {
 function renderTiles() {
   const met = R.reqs.filter((r) => r.ok).length;
   const gradDone = met === R.reqs.length && R.total >= R.totalNeed;
-  const eocN = R.eocs.filter((e) => e.ok).length;
   const ap = apList(), apCr = ap.reduce((s, x) => s + x.cr, 0);
   $("#tiles").innerHTML = `
     <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
@@ -405,10 +404,7 @@ function renderTiles() {
       <div class="sub">${gradDone ? "🎉 Meets every graduation requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div></div>
     <div class="tile ap"><div class="big">${ap.length}</div><div style="min-width:0"><div class="lbl">AP courses</div>
       <div class="sub">${ap.length ? plural(apCr, "credit") : "None yet"}</div>
-      ${ap.length ? `<details><summary>See list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>
-    <div class="tile"><div class="big">${eocN}<span style="font-size:14px;color:var(--muted)">/5</span></div>
-      <div><div class="lbl">EOC exams</div>
-      <div class="dots">${R.eocs.map((e) => `<i class="${e.ok ? "ok" : ""}" title="${e.n}${e.ok ? " ✓" : ": not planned yet"}"></i>`).join("")}</div></div></div>`;
+      ${ap.length ? `<details><summary>See list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>`;
 }
 
 function renderLower() {

@@ -58,8 +58,8 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 - **Five year columns** fill the main screen: Middle School and 9th–12th grade, each with
   **+ Add course** (search by name or an everyday word like "coding"). Optional **Summer**
   courses sit at the bottom of the year they follow (after 8th–11th grade).
-- **Progress sidebar** on the right: credits, each graduation requirement, AP courses and
-  EOC exams, and things to check.
+- **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
+  requirement, and things to check.
 - **Course ideas**: recommended course pathways based on the student's interests.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
   at least 6 credits in 11th–12th).
