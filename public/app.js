@@ -504,7 +504,9 @@ function coachYear(g, ok) {
 }
 function coachSteps() {
   const steps = [], mine = interestIds();
-  const pick = (list, n = 3) => list.sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || LV_RANK[a.lv] - LV_RANK[b.lv]).slice(0, n);
+  // another version of a class already in the plan (Algebra I Advanced after Algebra I) isn't a suggestion
+  const another = (c) => !c.rep && c.tags.some((t) => R.P.some((p) => p.c.tags.includes(t)));
+  const pick = (list, n = 3) => list.filter((c) => !another(c)).sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || LV_RANK[a.lv] - LV_RANK[b.lv]).slice(0, n);
   // 1. required courses (English I, Algebra I, Biology …), in the grade most students take them
   R.reqs.forEach((r) => (r.subs || []).filter((s) => !s.ok).forEach((s) => {
     const tags = s.tag.split("|"), g = CORE_GRADE[s.tag] || 9;
@@ -513,7 +515,7 @@ function coachSteps() {
     const eoc = CAT.some((c) => c.tags.some((t) => tags.includes(t)) && c.eoc);
     steps.push({ key: "core:" + s.tag, y: y ?? g, order: 0, title: `Add ${s.label.replace(" ½", "")}`, bucket: r.k,
       why: `Required to graduate${eoc ? ", with an end-of-course (EOC) exam" : ""}. Most students take it in ${g}th grade.`,
-      opts: y ? pick(CAT.filter((c) => ok(c, y))) : [] });
+      opts: y ? pick(CAT.filter((c) => ok(c, y)), 6) : [] });
   }));
   // 2. core classes every year: English, Math, Science and Social Studies, until each requirement is met
   const CORE4 = ["eng", "math", "sci", "ss"];
@@ -526,7 +528,7 @@ function coachSteps() {
     if (!opts.length && !fits(y, 1)) return; // no room: the other-periods card says so
     steps.push({ key: `core:${k}:${y}`, y, order: 0.5, title: `Add a ${r.label} class`, bucket: k,
       why: `Core class. Most students take English, Math, Science and Social Studies every year (${r.label}: ${plural(Math.max(0, r.need - r.got), "more credit")} to graduate).`,
-      opts: pick(plain.length ? plain : opts) });
+      opts: [...pick(plain, 6), ...pick(opts.filter((c) => !plain.includes(c)), 6)].slice(0, 6) });
   }));
   // 3. the rest of the day: what the other periods are for (required subjects first, then other good uses)
   const NONCORE = ["wl", "fa", "pe", "tech", "speech", "health"];
@@ -570,7 +572,7 @@ function coachSteps() {
     const plain = opts.filter((c) => mine.has(c.id) || !c.lv);
     steps.push({ key: "b:" + r.k, y: y ?? g, order: 1, title: `Add ${r.k === "wl" && R.bestLang ? R.bestLang : r.label}`, bucket: r.k,
       why: `${r.label}: ${plural(left, "more credit")} needed to graduate.${r.hint ? " " + r.hint + "." : ""}`.replace("..", "."),
-      opts: pick(plain.length ? plain : opts) });
+      opts: [...pick(plain, 6), ...pick(opts.filter((c) => !plain.includes(c)), 6)].slice(0, 6) });
   });
   // 4. electives still short (only once the years are full)
   const el = R.reqs.find((r) => r.k === "elective");
@@ -655,7 +657,8 @@ function renderCoach() {
       ${s.opts.length ? `<div class="cw">Quick picks:</div>` : ""}` : ""}
     ${s.opts.length ? `<div class="copts">${s.opts.map((c) => `<button class="rc" data-cadd="${c.id}:${s.y}" title="${esc(c.note || c.name)}">+ ${esc(c.name)}</button>`).join("")}</div>`
       : !fits(s.y, 0.5) ? `<div class="cw">${GRADE_NAME[s.y]} has no open periods. Remove a course there to make room.</div>` : ""}
-    <div class="cfoot"><button data-cmore="${s.y}:${s.bucket}">${s.cats ? "See all courses" : s.opts.length ? "More choices" : "Choose a course"}</button>
+    <div class="cfoot"><button data-cmore="${s.y}:${s.bucket}">${(() => { const l = R.reqs.find((r) => r.k === s.bucket && r.k !== "elective")?.label;
+      return s.cats || !l ? (s.opts.length || s.cats ? "See all courses" : "Choose a course") : s.opts.length ? `See all ${l} courses` : `Choose a ${l} course`; })()}</button>
       <button class="link" data-cskip="${esc(s.key)}">Skip for now</button></div>
   </div>`;
 }
