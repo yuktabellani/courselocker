@@ -72,6 +72,10 @@ keep serving the old copy.
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
   "Get ahead" ideas (`optionalSteps`; summer stops at `SUMMER_MAX_CREDIT`, middle school after `OPTIONAL_IDEAS.ms`). `priorUnknown()`: with nothing entered before the
   focused year, prerequisites are assumed done (no suggestion blocks, no warnings).
+  Year by year: when a year is done the coach offers "Next: plan …" (`nextFocus`), the optional summer, and finally
+  the full 4-year plan; ← / → buttons beside the title (`#focusPrev`/`#focusNext`). `priorUnknown()`: high school years
+  before the first one with courses count as taken. In the full view such a plan first asks for those years'
+  courses (`fullPlanSteps`).
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`; `#pickPre` hides courses whose prerequisites aren't in an earlier year; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.

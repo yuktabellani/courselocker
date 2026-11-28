@@ -376,6 +376,10 @@ function renderGrid() {
   $("#plan").classList.toggle("one", one);
   $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#focusSel").value = String(f);
+  const pv = one && prevFocus(f), nx = one && nextFocus(f);
+  $("#focusPrev").hidden = !pv; $("#focusNext").hidden = !nx;
+  if (pv) { $("#focusPrev").textContent = `← ${GRADE_NAME[pv]}`; $("#focusPrev").dataset.go = pv; }
+  if (nx) { $("#focusNext").textContent = `${GRADE_NAME[nx]} →`; $("#focusNext").dataset.go = nx; }
   // one year or summer: just that column (a summer sits at the bottom of the grade it follows)
   $("#plan").innerHTML = (one ? [Math.floor(f)] : YEARS).map((y) => {
     const here = units.filter((u) => u.p.y === y).sort((a, b) => ROW_ORDER.indexOf(a.row) - ROW_ORDER.indexOf(b.row));
@@ -449,7 +453,18 @@ const BUCKET_GRADE = { fa:9, pe:9, health:9, tech:10, speech:10 };
 const LV_RANK = { undefined:0, ADV:1, GT:2, AP:3, IB:3, DC:4 };
 const inPlan = (id) => R.P.some((p) => p.c.id === id);
 // Planning one year with nothing entered before it: assume the usual earlier courses are done.
-const priorUnknown = (y, P = R.P) => state.focus !== "all" && !P.some((q) => q.y < y);
+// High school years before the first one the student has filled in are unknown (already taken, just not entered):
+// prerequisites from them count as done. With no high school courses yet, that holds in one-year mode or once the
+// student is past 9th grade, but not for a new 9th grader planning all four years.
+function priorUnknown(y, P = R.P) {
+  if (y <= 9) return false;
+  const firstHS = Math.min(...P.filter((q) => q.y >= 9).map((q) => q.y));
+  if (firstHS === Infinity) return state.focus !== "all" || gradeNow() >= 10;
+  return firstHS > 9; // they started after 9th grade, so the years before it hold the usual courses
+}
+// year by year: the next grade (summers are an optional stop between grades), and the one before
+const nextFocus = (f) => (f >= 12 ? null : isSummer(f) ? Math.ceil(f) : f + 1);
+const prevFocus = (f) => (f <= 8 ? null : isSummer(f) ? Math.floor(f) : f - 1);
 const preOk = (c, y) => !c.pre.length || priorUnknown(y) || c.pre.some((t) => R.P.some((q) => q.y < y && q.c.tags.includes(t)));
 const canPlace = (c, y) => !c.parts && eligible(c, y) && fits(y, c.credit) && preOk(c, y) && (c.rep || !inPlan(c.id));
 // the first school year from grade g on (then earlier ones) where one of these courses can go
@@ -546,11 +561,23 @@ function optionalSteps(y) {
   });
   return out;
 }
+// Full view of a plan that starts after 9th grade (planned year by year from a later grade): the earlier years are
+// the courses already taken. Ask for those first, instead of suggesting English I for a 10th grader.
+function fullPlanSteps() {
+  const firstHS = Math.min(...R.P.filter((q) => q.y >= 9).map((q) => q.y));
+  if (!(firstHS > 9 && firstHS !== Infinity)) return coachSteps();
+  const past = [9, 10, 11].filter((y) => y < Math.floor(firstHS) && !state.years[y].length);
+  return [
+    ...past.map((y) => ({ key: "past:" + y, y, order: -1, title: `Add the courses you took in ${GRADE_NAME[y]}`, bucket: "", opts: [],
+      why: `Your plan starts in ${GRADE_NAME[Math.floor(firstHS)]}. Add what you already took in ${GRADE_NAME[y]} so the graduation checks count those credits.` })),
+    ...coachSteps().filter((st) => !past.includes(st.y)),
+  ];
+}
 function renderCoach() {
   const mine = interestIds();
   const skip = new Set(state.coachSkip || []);
   const f = state.focus;
-  const all = f === "all" ? coachSteps() : f === 8 || isSummer(f) ? optionalSteps(f) : coachSteps().filter((s) => s.y === f), steps = all.filter((s) => !skip.has(s.key)), s = steps[0];
+  const all = f === "all" ? fullPlanSteps() : f === 8 || isSummer(f) ? optionalSteps(f) : coachSteps().filter((s) => s.y === f), steps = all.filter((s) => !skip.has(s.key)), s = steps[0];
   const skipped = all.length - steps.length;
   document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
   if (!s && f !== "all") {
@@ -562,7 +589,15 @@ function renderCoach() {
         : f === 8 ? (state.years[f].length ? `You have ${plural(state.years[f].length, "course")} planned. ` : "") + `${GRADE_NAME[f]} is optional, so that's plenty for most students. Check with your counselor before adding more.`
         : R.yearWarn[f].cr >= 8 ? "All 8 periods are filled and this grade's required courses are in place."
         : `This grade's required courses are in place, and ${fmt(R.yearWarn[f].cr)} credits meets FISD's 6-credit minimum. You can add more, or use Late Arrival / Early Release.`}</div>
-      <div class="cfoot">${skipped ? `<button class="primary sm" data-creset>Show skipped steps</button>` : ""}<button class="sm" data-cfocus="all">See the 4-year plan</button></div></div>`;
+      ${(() => {
+        const nx = nextFocus(f), allMet = R.reqs.every((r) => r.ok);
+        const btns = [];
+        if (skipped) btns.push(`<button class="sm" data-creset>Show skipped steps</button>`);
+        if (nx && !allMet) btns.push(`<button class="primary sm" data-cgo="${nx}">Next: plan ${esc(GRADE_NAME[nx])} →</button>`);
+        if (Number.isInteger(f) && f < 12 && !allMet) btns.push(`<button class="sm" data-cgo="${f + 0.5}">☀️ Plan the ${esc(GRADE_NAME[f + 0.5].toLowerCase())} (optional)</button>`);
+        btns.push(`<button class="${nx && !allMet ? "" : "primary "}sm" data-cgo="all">${allMet ? "🎉 See your full 4-year plan" : nx ? "See the 4-year plan" : "See your full 4-year plan →"}</button>`);
+        return `${allMet ? `<div class="cw"><b>Your plan meets every graduation requirement.</b></div>` : ""}<div class="cfoot">${btns.join("")}</div>`;
+      })()}</div>`;
     return;
   }
   if (!s) {
@@ -883,9 +918,10 @@ function init() {
     if (t.dataset.cmore) { const [y, b, lv, q] = t.dataset.cmore.split(":"); openPicker(+y, b, { lv, q }); }
     if (t.dataset.cskip) { state.coachSkip = [...(state.coachSkip || []), t.dataset.cskip]; render(); }
     if (t.dataset.creset !== undefined) { state.coachSkip = []; render(); }
-    if (t.dataset.cfocus) { state.focus = "all"; render(); }
+    if (t.dataset.cgo) { state.focus = t.dataset.cgo === "all" ? "all" : +t.dataset.cgo; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   };
   $("#focusSel").innerHTML = `<option value="all">All years (4-year plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
+  ["#focusPrev", "#focusNext"].forEach((id) => ($(id).onclick = (e) => { state.focus = +e.currentTarget.dataset.go; render(); }));
   $("#focusSel").onchange = (e) => { state.focus = e.target.value === "all" ? "all" : +e.target.value; render(); };
   // grid + summer: add / remove
   $("main").addEventListener("click", (e) => {
