@@ -78,6 +78,10 @@ keep serving the old copy.
   Chem/IPC/Physics), SS 4 (WG, WH, USH, Gov ½, Econ ½), WL 2 (same language), FA 1, PE 1,
   Tech 1, Speech ½, Health ½, Electives 4. Foundation plan: 25 credits (Math 3, Sci 3, Electives 5).
 - 5 EOC exams: English I, English II, Algebra I, Biology, US History.
+- Weighted GPA (`gpaWeight()`; source: FISD board vote April 9, 2024, reported by Community Impact; FISD's own GPA page
+  and 25-26 guide PDF were unreachable): 5.0 on-level; 5.5 Advanced/GT (also some CTE, ISM, Academic Decathlon, which
+  the course data can't identify); 6.0 AP and IB. Dual Credit 5.5, 6.0 from the Class of 2030. Shown as badges only;
+  no GPA is calculated (which courses are excluded from GPA isn't known).
 - Class load: 8 periods in 9th–10th; at least 6 credits in 11th–12th. FISD's day has 8 periods, so
   9th–12th are capped at 8 (credits = periods): `fits()` / `MAX_PERIODS` in app.js blocks every add path
   (picker, Course ideas, import). Middle school and summer aren't capped.

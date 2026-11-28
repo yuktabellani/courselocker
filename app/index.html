@@ -139,6 +139,12 @@
   .card .nm{font-weight:560;padding-right:30px;line-height:1.25}
   .card .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
   .card .meta .lv{color:var(--ap);font-weight:600}
+  /* weighted GPA scale: 5.0 on-level, 5.5 advanced, 6.0 AP/IB (and Dual Credit from the Class of 2030) */
+  .gpa{display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;cursor:help;border:1px solid}
+  .gpa.g50{background:#f3f4f6;color:#4b5563;border-color:#e5e7eb}
+  .gpa.g55{background:#e0ecff;color:#1d4ed8;border-color:#bfd5fb}
+  .gpa.g60{background:#f1e8ff;color:#6d28d9;border-color:#dcc9fb}
+  .meta .gpa{margin-right:4px}
   .card .x{position:absolute;top:3px;right:3px;border:0;background:none;color:var(--faint);padding:0 4px;font-size:15px;line-height:1;opacity:0}
   .card:hover .x{opacity:1}
   .card .x:hover{color:var(--bad)}
@@ -444,6 +450,6 @@
 <script src="courses.js?v=14"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>

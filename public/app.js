@@ -295,11 +295,25 @@ const yShort = (y) => (y === 8 ? "MS" : isSummer(y) ? "☀ after " + Math.floor(
 let lastAdded = null;
 
 // ---------- cards & rows ----------
+// FISD weighted GPA scale (board decision April 2024, reported by Community Impact): 5.0 on-level; 5.5 Advanced/GT
+// (and some CTE, ISM, Academic Decathlon); 6.0 AP and IB. Dual Credit is 5.5, moving to 6.0 from the Class of 2030.
+function gpaWeight(c) {
+  if (c.custom) return null;
+  const classOf = state.start + 4;
+  if (c.lv === "AP" || c.lv === "IB") return { w: "6.0", why: "AP and IB courses are on FISD's 6.0 GPA scale" };
+  if (c.lv === "DC") return classOf >= 2030 ? { w: "6.0", why: "Dual Credit is on FISD's 6.0 GPA scale from the Class of 2030" }
+    : { w: "5.5", why: "Dual Credit is on FISD's 5.5 GPA scale before the Class of 2030" };
+  if (c.lv === "GT" && /\bAP\b/.test(c.name)) return { w: "6.0", why: "Includes AP courses, on FISD's 6.0 GPA scale" };
+  if (c.lv === "ADV" || c.lv === "GT") return { w: "5.5", why: "Advanced and GT courses are on FISD's 5.5 GPA scale" };
+  return { w: "5.0", why: "On-level courses are on FISD's 5.0 GPA scale" + (/^CTE/.test(c.dept) ? ". Some CTE courses count as 5.5; check the FISD course guide" : "") };
+}
+const gpaPill = (c) => { const g = gpaWeight(c); return g ? `<span class="gpa g${g.w.replace(".", "")}" title="${esc(g.why)}">GPA ${g.w}</span>` : ""; };
 function cardHTML(u, inSummer) {
   const { p } = u, c = p.c;
   const first = p.units[0] === u;
   const others = Object.entries(u.alloc).filter(([b]) => b !== u.row);
   const meta = [`${fmt(u.c)} cr`];
+  if (gpaWeight(c)) meta.push(gpaPill(c));
   if (c.lv) meta.push(`<span class="lv">${LV_LABEL[c.lv]}</span>`);
   if (inSummer) meta.push(`<span class="to">→ ${BUCKET_LABEL[u.row]}</span>`);
   others.forEach(([b, v]) => meta.push(`+${fmt(v)} ${BUCKET_LABEL[b]}`));
@@ -685,7 +699,7 @@ function renderPicker() {
     const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
     return `<div class="opt ${dis ? "dis" : ""}" data-id="${c.id}">
       <div class="l"><div class="nm">${esc(c.name)}</div>
-        <div class="meta">${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
+        <div class="meta">${gpaPill(c)}${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
           ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
           ${fills.length ? `<span class="chip need" title="Counts toward a graduation requirement you haven't met yet">✓ You still need: ${esc(fills.filter((b) => BUCKET_LABEL[b]).map((b) => BUCKET_LABEL[b]).join(", ") || "this course")}${fills.includes("required course") ? " (required course)" : ""}</span>` : ""}
           ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Usually offered in summer school">☀️ Offered in summer</span>` : ""}
