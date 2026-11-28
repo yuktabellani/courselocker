@@ -40,13 +40,14 @@ const HOSTED = window.HOSTED || null;
 let state = (HOSTED ? upgrade(HOSTED.plan) : load()) || fresh();
 function fresh() {
   return { name:"", interests: [], start: new Date().getMonth() >= 6 ? nowYear + 1 : nowYear, isd:"FISD", program:"DLA", endorse:"MD",
-    onboarded: false, years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
+    onboarded: false, focus: "all", years: Object.fromEntries(ALL_Y.map((y) => [y, []])) };
 }
 function load() { try { return upgrade(JSON.parse(localStorage.getItem(KEY))); } catch { return null; } }
 function upgrade(s) {
   if (s && s.years) {
     ALL_Y.forEach((y) => (s.years[y] ||= [])); s.interests ||= [];
     // plans from before the welcome page: skip it if they already have a name or courses
+    if (s.focus !== "all" && !ALL_Y.includes(s.focus)) s.focus = "all"; // "all" = 4-year plan, or one year / summer
     if (typeof s.onboarded !== "boolean") s.onboarded = !!s.name || ALL_Y.some((y) => s.years[y].length);
   }
   return s;
@@ -245,7 +246,7 @@ function evaluate() {
     if (isSummer(y) && !c.custom && !SUMMER_IDS.has(c.id)) w.push("Not usually offered in summer. Check with your counselor");
     const gr = c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax;
     if (y > 8 && (g < c.gmin || g > c.gmax)) w.push(c.gc ? `Open to grade${c.gmin === c.gmax ? "" : "s"} ${gr} (FISD guide)` : `Usually taken in grade${c.gmin === c.gmax ? "" : "s"} ${gr}. Check with your counselor`);
-    if (c.pre.length) {
+    if (c.pre.length && !priorUnknown(y, P)) {
       const earlier = new Set();
       P.filter((q) => q.y < y).forEach((q) => q.c.tags.forEach((t) => earlier.add(t)));
       if (!c.pre.some((t) => earlier.has(t))) w.push(`Usually taken after ${c.pre.map((t) => TAG_LABEL[t] || t).join(" or ")}. Check with your counselor`);
@@ -283,6 +284,7 @@ function render() {
   renderTracker();
   renderGrid();
   renderLower();
+  renderCoach();
   if ($("#recsDlg").open) renderRecs();
   save();
 }
@@ -314,8 +316,9 @@ function reqStatus(r) {
   const missing = (r.subs || []).filter((s) => !s.ok).map((s) => s.label);
   let txt;
   if (r.ok) txt = r.k === "elective" && r.got > r.need ? `+${fmt(r.got - r.need)} extra` : r.k === "wl" && R.bestLang === CS_LANG ? "via Computer Science" : "Done";
-  else if (missing.length) txt = "Need " + missing.join(", ");
-  else txt = `${fmt(left)} more credit${left === 1 ? "" : "s"}`;
+  // Many courses can fill a requirement, so show credits left; name a course only when the credits are there but it's missing.
+  else if (left > 0) txt = `${fmt(left)} more credit${left === 1 ? "" : "s"} needed`;
+  else txt = "Still needs " + missing.join(", ");
   return { left, missing, txt };
 }
 
@@ -327,7 +330,7 @@ function renderTracker() {
       const st = reqStatus(r);
       const sum = R.P.filter((p) => isSummer(p.y)).flatMap((p) => p.units).filter((u) => u.row === r.k).reduce((s, u) => s + u.c, 0);
       return `<button class="trk ${r.ok ? "ok" : r.got > 0 ? "part" : ""}" data-jump="${r.k}"
-          title="${esc(r.label)}: ${fmt(r.got)} of ${fmt(r.need)} credits. ${esc(st.txt)}${sum ? ` (incl. ${fmt(sum)} from summer)` : ""}${r.k === "wl" && R.bestLang === CS_LANG ? ". " + esc(r.hint) : ""}">
+          title="${esc(r.label)}: ${fmt(r.got)} of ${fmt(r.need)} credits. ${esc(st.txt)}.${r.subs ? ` Must include ${esc(r.subs.map((x) => x.label).join(", "))}.` : ""}${sum ? ` (incl. ${fmt(sum)} from summer)` : ""}${r.k === "wl" && R.bestLang === CS_LANG ? ". " + esc(r.hint) : ""}">
         <span class="t1"><span class="nm">${r.label}</span><span class="num">${r.ok ? "✓" : `${fmt(r.got)}/${fmt(r.need)}`}</span></span>
         <span class="bar"><i class="${r.ok ? "done" : ""}" style="width:${Math.min(1, r.got / r.need) * 100}%"></i></span>
         <span class="t2">${esc(st.txt)}${sum ? " ☀️" : ""}</span>
@@ -340,14 +343,19 @@ const ROW_ORDER = ["eng","math","sci","ss","wl","fa","pe","tech","speech","healt
 function summerSlot(sy, units) {
   const here = units.filter((u) => u.p.y === sy);
   const tip = `${GRADE_NAME[sy]} (summer ${state.start + (sy - 8.5)}): FISD Summer School or Frisco Flex. Needs counselor pre-approval; prerequisites must be done by July 15.`;
-  return `<div class="ysummer ${here.length ? "has" : ""}" title="${esc(tip)}">
+  return `<div class="ysummer ${here.length ? "has" : ""}" data-y="${sy}" title="${esc(tip)}">
     <div class="ysh"><span>☀️ Summer</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
     ${here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")}
   </div>`;
 }
 function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
-  $("#plan").innerHTML = YEARS.map((y) => {
+  const one = state.focus !== "all", f = state.focus;
+  $("#plan").classList.toggle("one", one);
+  $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
+  $("#focusSel").value = String(f);
+  // one year or summer: just that column (a summer sits at the bottom of the grade it follows)
+  $("#plan").innerHTML = (one ? [Math.floor(f)] : YEARS).map((y) => {
     const here = units.filter((u) => u.p.y === y).sort((a, b) => ROW_ORDER.indexOf(a.row) - ROW_ORDER.indexOf(b.row));
     let sub, load = "";
     if (y === 8) sub = "High school credit (optional)";
@@ -357,7 +365,7 @@ function renderGrid() {
       sub = "";
       load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</div>`;
     }
-    return `<div class="ycard ${y === 8 ? "ms" : ""}">
+    return `<div class="ycard ${y === 8 ? "ms" : ""}" data-y="${y}">
       <div class="yhead"><b>${GRADE_NAME[y]}</b>${sub ? `<small>${sub}</small>` : ""}${load}</div>
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
@@ -411,6 +419,120 @@ function renderLower() {
     ${warns.length ? `<ul class="warnlist">${warns.map(({ p, w }) => `<li><b>${esc(p.c.name)}</b> (${yShort(p.y)}): ${esc(w)}</li>`).join("")}</ul>`
       : `<div class="hint">Prerequisites, grade levels and class loads all look good.</div>`}
     <div class="hint" style="margin-top:8px">Seniors must also complete the FAFSA/TASFA (or opt-out form) to graduate.</div>
+  </div>`;
+}
+
+// ---------- Coach: one next step at a time ----------
+// Walks the plan grade by grade: required courses first, then the other requirements, then open periods.
+// Uses the requirement results in R; suggestions favor the student's interests. Skipped steps live in state.coachSkip.
+const CORE_GRADE = { e1:9, alg1:9, bio:9, wg:9, e2:10, geo:10, wh:10, "chem|ipc|phys":10, e3:11, alg2:11, ush:11, e4:12, gov:12, eco:12 };
+const BUCKET_GRADE = { fa:9, pe:9, health:9, tech:10, speech:10 };
+const LV_RANK = { undefined:0, ADV:1, GT:2, AP:3, IB:3, DC:4 };
+const inPlan = (id) => R.P.some((p) => p.c.id === id);
+// Planning one year with nothing entered before it: assume the usual earlier courses are done.
+const priorUnknown = (y, P = R.P) => state.focus !== "all" && !P.some((q) => q.y < y);
+const preOk = (c, y) => !c.pre.length || priorUnknown(y) || c.pre.some((t) => R.P.some((q) => q.y < y && q.c.tags.includes(t)));
+const canPlace = (c, y) => !c.parts && eligible(c, y) && fits(y, c.credit) && preOk(c, y) && (c.rep || !inPlan(c.id));
+// the first school year from grade g on (then earlier ones) where one of these courses can go
+function coachYear(g, ok) {
+  return [...[9, 10, 11, 12].filter((y) => y >= g), ...[9, 10, 11, 12].filter((y) => y < g)].find((y) => CAT.some((c) => ok(c, y)));
+}
+function coachSteps() {
+  const steps = [], mine = interestIds();
+  const pick = (list, n = 3) => list.sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || LV_RANK[a.lv] - LV_RANK[b.lv]).slice(0, n);
+  // 1. required courses (English I, Algebra I, Biology …), in the grade most students take them
+  R.reqs.forEach((r) => (r.subs || []).filter((s) => !s.ok).forEach((s) => {
+    const tags = s.tag.split("|"), g = CORE_GRADE[s.tag] || 9;
+    const ok = (c, y) => c.tags.some((t) => tags.includes(t)) && !["DC", "IB"].includes(c.lv) && canPlace(c, y);
+    const y = coachYear(g, ok);
+    const eoc = CAT.some((c) => c.tags.some((t) => tags.includes(t)) && c.eoc);
+    steps.push({ key: "core:" + s.tag, y: y ?? g, order: 0, title: `Add ${s.label.replace(" ½", "")}`, bucket: r.k,
+      why: `Required to graduate${eoc ? ", with an end-of-course (EOC) exam" : ""}. Most students take it in ${g}th grade.`,
+      opts: y ? pick(CAT.filter((c) => ok(c, y))) : [] });
+  }));
+  // 2. the rest of each requirement's credits (4th math, Fine Arts, PE …)
+  R.reqs.filter((r) => r.k !== "elective" && !r.ok && !(r.subs || []).some((s) => !s.ok)).forEach((r) => {
+    const g = BUCKET_GRADE[r.k] || Math.min(12, 9 + Math.floor(r.got));
+    const counts = (c) => c.opts.some((o) => o.b === r.k) && (r.k !== "wl" || (R.bestLang ? c.lang === R.bestLang : !c.pre.length));
+    const ok = (c, y) => counts(c) && canPlace(c, y);
+    const y = coachYear(g, ok);
+    const left = Math.max(0, r.need - r.got);
+    const opts = y ? CAT.filter((c) => ok(c, y)) : [];
+    const plain = opts.filter((c) => mine.has(c.id) || !c.lv);
+    steps.push({ key: "b:" + r.k, y: y ?? g, order: 1, title: `Add ${r.k === "wl" && R.bestLang ? R.bestLang : r.label}`, bucket: r.k,
+      why: `${r.label}: ${plural(left, "more credit")} needed to graduate.${r.hint ? " " + r.hint + "." : ""}`.replace("..", "."),
+      opts: pick(plain.length ? plain : opts) });
+  });
+  // 3. open periods: 9th–10th fill all 8; 11th–12th need at least 6
+  [9, 10, 11, 12].forEach((y) => {
+    const min = y <= 10 ? 8 : 6, open = min - R.yearWarn[y].cr;
+    if (open <= 0) return;
+    const fit = CAT.filter((c) => canPlace(c, y));
+    let opts = fit.filter((c) => mine.has(c.id)), from = " Ideas from your interests:";
+    // nothing from their interests fits (e.g. half a period left): suggest regular courses that fill the gap exactly
+    if (!opts.length) { opts = fit.filter((c) => !c.lv && Math.abs(c.credit - Math.min(open, openPeriods(y))) < 1e-9); from = opts.length ? " Some that fit:" : ""; }
+    steps.push({ key: "y:" + y, y, order: 2, title: `Fill ${GRADE_NAME[y]}`, bucket: "",
+      why: `${plural(open, "open period")}. ${y <= 10 ? "9th and 10th graders take a full 8-period day." : "FISD requires at least 6 credits a year."}${from}`,
+      opts: pick(opts) });
+  });
+  // 4. electives still short (only once the years are full)
+  const el = R.reqs.find((r) => r.k === "elective");
+  if (!el.ok && !steps.length) {
+    const y = [9, 10, 11, 12].find((y) => openPeriods(y) > 0);
+    if (y) steps.push({ key: "b:elective", y, order: 3, title: "Add electives", bucket: "elective",
+      why: `${plural(el.need - el.got, "more elective credit")} needed to reach ${R.totalNeed}.`, opts: [] });
+  }
+  return steps.sort((a, b) => a.y - b.y || a.order - b.order);
+}
+// Middle school and summer are optional: suggest courses there that count toward something still needed.
+const OPTIONAL_IDEAS = { summer: 2, ms: 3 }; // the coach stops suggesting after this many; students can still add more
+function optionalSteps(y) {
+  const mine = interestIds(), out = [];
+  if (state.years[y].length >= OPTIONAL_IDEAS[isSummer(y) ? "summer" : "ms"]) return out;
+  R.reqs.filter((r) => r.k !== "elective" && !r.ok).forEach((r) => {
+    const miss = (r.subs || []).filter((s) => !s.ok).flatMap((s) => s.tag.split("|"));
+    const ok = (c) => canPlace(c, y) && !["DC", "IB"].includes(c.lv) &&
+      (c.tags.some((t) => miss.includes(t)) || (!miss.length && c.opts.some((o) => o.b === r.k) && (r.k !== "wl" || !R.bestLang || c.lang === R.bestLang)));
+    const opts = CAT.filter(ok).sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || LV_RANK[a.lv] - LV_RANK[b.lv]).slice(0, 3);
+    if (opts.length) out.push({ key: `o:${y}:${r.k}`, y, order: 0, title: `Get ahead on ${r.label}`, bucket: r.k, opts,
+      why: `Optional. ${isSummer(y) ? "A summer course" : "A high school course in middle school"} frees up a period later.${(r.subs || []).some((s) => !s.ok) ? " Still needed: " + r.subs.filter((s) => !s.ok).map((s) => s.label).join(", ") + "." : ""}` });
+  });
+  return out;
+}
+function renderCoach() {
+  const skip = new Set(state.coachSkip || []);
+  const f = state.focus;
+  const all = f === "all" ? coachSteps() : f === 8 || isSummer(f) ? optionalSteps(f) : coachSteps().filter((s) => s.y === f), steps = all.filter((s) => !skip.has(s.key)), s = steps[0];
+  const skipped = all.length - steps.length;
+  document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
+  if (!s && f !== "all") {
+    $("#coach").innerHTML = `<div class="coach done">
+      <div class="ch"><b>${skipped ? "🧭 Almost there" : f === 8 || isSummer(f) ? "✓ Nothing else to suggest" : `🎉 ${GRADE_NAME[f]} is planned`}</b></div>
+      <div class="cw">${skipped ? `You skipped ${plural(skipped, "step")} for ${GRADE_NAME[f]}.`
+        : f === 8 || isSummer(f) ? (state.years[f].length ? `You have ${plural(state.years[f].length, "course")} planned. ` : "") + `${GRADE_NAME[f]} is optional, so that's plenty for most students. Check with your counselor before adding more.`
+        : R.yearWarn[f].cr >= 8 ? "All 8 periods are filled and this grade's required courses are in place."
+        : `This grade's required courses are in place, and ${fmt(R.yearWarn[f].cr)} credits meets FISD's 6-credit minimum. You can add more, or use Late Arrival / Early Release.`}</div>
+      <div class="cfoot">${skipped ? `<button class="primary sm" data-creset>Show skipped steps</button>` : ""}<button class="sm" data-cfocus="all">See the 4-year plan</button></div></div>`;
+    return;
+  }
+  if (!s) {
+    const warns = R.P.reduce((n, p) => n + p.warn.length, 0);
+    $("#coach").innerHTML = `<div class="coach done">
+      <div class="ch"><b>${skipped ? "🧭 Almost there" : "🎉 Your plan is complete"}</b></div>
+      <div class="cw">${skipped ? `You skipped ${plural(skipped, "step")}. Come back to ${skipped === 1 ? "it" : "them"} when you're ready.`
+        : `It meets every graduation requirement.${warns ? ` Look over the ${plural(warns, "thing")} to check below, then` : ""} Take it to your counselor to confirm.`}</div>
+      ${skipped ? `<div class="cfoot"><button class="primary sm" data-creset>Show skipped steps</button></div>` : ""}</div>`;
+    return;
+  }
+  document.querySelector(`${isSummer(s.y) ? ".ysummer" : ".ycard"}[data-y="${s.y}"]`)?.classList.add("coach-on");
+  $("#coach").innerHTML = `<div class="coach">
+    <div class="ch"><b>🧭 Next step</b><span>${(() => { const n = steps.filter((x) => x.y === s.y).length, g = isSummer(s.y) ? "this summer" : GRADE_NAME[s.y]; return n === 1 ? `Last ${f === 8 || isSummer(f) ? "idea" : "step"} for ${g}` : `${n} ${f === 8 || isSummer(f) ? "ideas" : "steps left"} for ${g}`; })()}</span></div>
+    <div class="ct">${esc(s.title)} <span class="cy">→ ${GRADE_NAME[s.y]}</span></div>
+    <div class="cw">${esc(s.why)}</div>
+    ${s.opts.length ? `<div class="copts">${s.opts.map((c) => `<button class="rc" data-cadd="${c.id}:${s.y}" title="${esc(c.note || c.name)}">+ ${esc(c.name)}</button>`).join("")}</div>`
+      : !fits(s.y, 0.5) ? `<div class="cw">${GRADE_NAME[s.y]} has no open periods. Remove a course there to make room.</div>` : ""}
+    <div class="cfoot"><button data-cmore="${s.y}:${s.bucket}">${s.opts.length ? "More choices" : "Choose a course"}</button>
+      <button class="link" data-cskip="${esc(s.key)}">Skip for now</button></div>
   </div>`;
 }
 
@@ -506,13 +628,22 @@ function renderRecs() {
 // ---------- Picker ----------
 let pickYear = 9;
 let FOR_YOU = new Map();
-function openPicker(y, bucket = "") {
-  const summer = isSummer(y);
+let pickBucket = "";
+// The picker opens on a school year or a summer; the switch at the top flips between a grade and the summer after it.
+function setPickYear(y) {
+  const summer = isSummer(y), base = Math.floor(y);
+  pickYear = y;
   $("#pickSummerRow").hidden = !summer;
   $("#pickGradeTxt").textContent = summer ? "Only courses usually offered in summer" : "Only courses open to this grade";
-  pickYear = y;
-  const sec = R.reqs.find((r) => r.k === bucket);
+  const sec = R.reqs.find((r) => r.k === pickBucket);
   $("#pickTitle").textContent = `Add a ${sec ? sec.label + " " : ""}course · ${GRADE_NAME[y]}`;
+  $("#pickWhen").hidden = base === 12; // no summer after 12th
+  $("#pickWhen").innerHTML = base === 12 ? "" : [base, base + 0.5].map((v) =>
+    `<button type="button" role="tab" aria-selected="${v === y}" class="${v === y ? "on" : ""}" data-when="${v}">${isSummer(v) ? "☀️ " + GRADE_NAME[v] : "📚 " + GRADE_NAME[v] + (v === 8 ? "" : " (school year)")}</button>`).join("");
+}
+function openPicker(y, bucket = "") {
+  pickBucket = bucket;
+  setPickYear(y);
   $("#pickSearch").value = "";
   $("#pickDept").value = "";
   $("#pickCounts").value = bucket;
@@ -559,9 +690,9 @@ function renderPicker() {
       <div class="l"><div class="nm">${esc(c.name)}</div>
         <div class="meta">${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
           ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
-          ${fills.length ? `<span class="chip need">✓ fills a need</span>` : ""}
-          ${SUMMER_IDS.has(c.id) ? `<span class="chip sun">☀️ summer</span>` : ""}
-          ${FOR_YOU.has(c.id) ? `<span class="chip star">⭐ ${esc(FOR_YOU.get(c.id))}</span>` : ""}</div>
+          ${fills.length ? `<span class="chip need" title="Counts toward a graduation requirement you haven't met yet">✓ You still need: ${esc(fills.filter((b) => BUCKET_LABEL[b]).map((b) => BUCKET_LABEL[b]).join(", ") || "this course")}${fills.includes("required course") ? " (required course)" : ""}</span>` : ""}
+          ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Usually offered in summer school">☀️ Offered in summer</span>` : ""}
+          ${FOR_YOU.has(c.id) ? `<span class="chip star" title="Matches an interest you picked">For your interest: ${esc(FOR_YOU.get(c.id))}</span>` : ""}</div>
         ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
         ${c.pre.length ? `<div class="note">Usually taken after: ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</div>` : ""}
       </div>
@@ -582,11 +713,21 @@ function renderWelcomeInts() {
       <b>${icon} ${esc(label)}</b>${blurb ? `<span>${esc(blurb)}</span>` : ""}</button>`;
   $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join("") + opt("unsure", "🤔", "Not sure yet", "");
 }
+let wScope = "all";
+const renderScope = () => {
+  document.querySelectorAll("[data-scope]").forEach((b) => { b.classList.toggle("on", b.dataset.scope === wScope); b.setAttribute("aria-checked", b.dataset.scope === wScope); });
+  $("#wOneRow").hidden = wScope !== "one";
+};
+// the grade a student is in this school year, from their graduation year (8 = middle school)
+const gradeNow = () => Math.min(12, Math.max(8, 9 + (new Date().getMonth() >= 6 ? nowYear : nowYear - 1) - state.start));
 function showWelcome() {
   $("#wName").value = state.name || HOSTED?.name || "";
   $("#wIsd").value = "FISD"; // the only district the planner supports
   $("#wGrad").value = state.start + 4;
   $("#wGrad").onchange();
+  wScope = state.focus === "all" ? "all" : "one";
+  $("#wOne").value = String(state.focus === "all" ? gradeNow() : state.focus);
+  renderScope();
   wPicked = new Set(state.interests);
   $("#wNameErr").hidden = $("#wIntErr").hidden = $("#wImpErr").hidden = true;
   impReset();
@@ -605,6 +746,12 @@ function setupWelcome() {
     $("#wIntErr").hidden = true;
     renderWelcomeInts();
   };
+  $("#wOne").innerHTML = ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
+  $("#wScope").onclick = (e) => {
+    const b = e.target.closest("[data-scope]"); if (!b) return;
+    wScope = b.dataset.scope; renderScope();
+    if (wScope === "one") { state.start = +$("#wGrad").value - 4; $("#wOne").value = String(gradeNow()); $("#wOne").focus(); }
+  };
   $("#wName").oninput = () => ($("#wNameErr").hidden = true);
   $("#wForm").onsubmit = (e) => {
     e.preventDefault();
@@ -614,15 +761,17 @@ function setupWelcome() {
     if (!name) return $("#wName").focus();
     if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
-    Object.assign(state, { name, isd: $("#wIsd").value, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key) });
+    Object.assign(state, { name, isd: $("#wIsd").value, start: +$("#wGrad").value - 4, interests: ints.map((i) => i.key),
+      focus: wScope === "all" ? "all" : +$("#wOne").value });
     const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
     if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
     state.onboarded = true;
     if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
     syncHeader(); render();
-    if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} you've taken.` : "";
+    if (state.focus !== "all") return toast(`Welcome, ${esc(name)}!${took} Follow the 🧭 Next step card to plan ${isSummer(state.focus) ? "your summer" : GRADE_NAME[state.focus]}.`);
+    if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
     if (!ints.length || added) toast(`Welcome, ${esc(name)}!${took}${ints.length ? "" : " Click ⭐ Course ideas anytime to explore by interest."}`);
   };
   $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
@@ -652,6 +801,17 @@ function init() {
     els[0].scrollIntoView({ behavior: "smooth", block: "center" });
     els.forEach((el) => { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); });
   };
+  // coach: add a suggested course, open the list, or skip a step
+  $("#coach").onclick = (e) => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.cadd) { const [id, y] = t.dataset.cadd.split(":"); addEntry(+y, { id }); }
+    if (t.dataset.cmore) { const [y, b] = t.dataset.cmore.split(":"); openPicker(+y, b); }
+    if (t.dataset.cskip) { state.coachSkip = [...(state.coachSkip || []), t.dataset.cskip]; render(); }
+    if (t.dataset.creset !== undefined) { state.coachSkip = []; render(); }
+    if (t.dataset.cfocus) { state.focus = "all"; render(); }
+  };
+  $("#focusSel").innerHTML = `<option value="all">All years (4-year plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
+  $("#focusSel").onchange = (e) => { state.focus = e.target.value === "all" ? "all" : +e.target.value; render(); };
   // grid + summer: add / remove
   $("main").addEventListener("click", (e) => {
     const a = e.target.closest("[data-add]"), r = e.target.closest("[data-rm]");
@@ -687,6 +847,7 @@ function init() {
     addEntry(pickYear, { id: o.dataset.id }); renderPicker();
   };
   ["#pickSearch", "#pickDept", "#pickCounts", "#pickLv", "#pickNeeded", "#pickGrade"].forEach((s) => ($(s).oninput = renderPicker));
+  $("#pickWhen").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) { setPickYear(+b.dataset.when); renderPicker(); } };
   $("#pickClose").onclick = () => $("#picker").close();
   $("#picker").onclick = (e) => { if (e.target.id === "picker") $("#picker").close(); };
   $("#cAdd").onclick = () => {

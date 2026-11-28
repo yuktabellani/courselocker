@@ -40,7 +40,7 @@ keep serving the old copy.
   by year: `8` = middle school, `9`–`12`, and summers `8.5, 9.5, 10.5, 11.5` (summer *after*
   that grade). `gradeOf(y)` = the grade a summer course is taken entering.
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome`): shown while `state.onboarded` is false
-  (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `start` (graduation year − 4), `interests` and
+  (a new plan, or after Start over). Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
 - **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.
@@ -60,8 +60,17 @@ keep serving the old copy.
   columns, the main area), `summerSlot()` (the summer after each grade, at the bottom of that grade's column; none after 12th) and `renderLower`; tiles, tracker
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
   (`R.E`) but not shown; there is no quick-search bar (adding is per year via the picker).
+- **Coach** (`coachSteps`/`renderCoach`, `#coach` at the top of the sidebar; above the plan on narrow screens):
+  shows one next step at a time, grade by grade: missing required courses (`CORE_GRADE`), then the rest of each
+  requirement (`BUCKET_GRADE`), then open periods. Suggestions favor the student's interests; the target year's column
+  is outlined. Skipped steps are kept in `state.coachSkip`.
+- **Focus** (`state.focus`): `"all"` (4-year plan) or one year key (8, 9–12, or a summer). Chosen on the welcome page
+  ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
+  summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
+  "Get ahead" ideas (`optionalSteps`, stops after `OPTIONAL_IDEAS`). `priorUnknown()`: with nothing entered before the
+  focused year, prerequisites are assumed done (no suggestion blocks, no warnings).
 - **Adding courses**: the per-year picker dialog
-  (`openPicker`, `renderPicker`) and the recommendations dialog (`renderRecs`). All adds go
+  (`openPicker`, `renderPicker`; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 
 ## Rules taken from the FISD guides (don't change without a source)
