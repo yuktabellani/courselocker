@@ -243,9 +243,16 @@ function evaluate() {
     const { c, y } = p;
     if (y === 8 && !c.ms && !c.custom) w.push("Usually not offered for high school credit in middle school");
     const g = gradeOf(y);
-    if (isSummer(y) && !c.custom && !SUMMER_IDS.has(c.id)) w.push("Not usually offered in summer. Check with your counselor");
+    if (isSummer(y) && !c.custom) {
+      if (!SUMMER_IDS.has(c.id)) w.push("Not offered in FISD summer school. It would need another counselor-approved online course");
+      else if (g < SUMMER_MIN[c.id]) w.push(`In FISD summer school, open to students entering grade ${SUMMER_MIN[c.id]} or later`);
+      const sp = SUMMER_PRE[c.id];
+      if (sp && !P.some((q) => q.y < y && q.c.tags.some((t) => sp.includes(t)))) w.push(`FISD summer school requires ${sp.map((t) => TAG_LABEL[t] || t).join(" or ")} first`);
+      const sumCr = P.filter((q) => q.y === y).reduce((a, q) => a + q.c.credit, 0);
+      if (sumCr > SUMMER_MAX_CREDIT + 1e-9 && P.find((q) => q.y === y) === p) w.push(`${fmt(sumCr)} credits this summer. FISD summer school allows up to ${SUMMER_MAX_CREDIT} credit (2 semester courses)`);
+    }
     const gr = c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax;
-    if (y > 8 && (g < c.gmin || g > c.gmax)) w.push(c.gc ? `Open to grade${c.gmin === c.gmax ? "" : "s"} ${gr} (FISD guide)` : `Usually taken in grade${c.gmin === c.gmax ? "" : "s"} ${gr}. Check with your counselor`);
+    if (y > 8 && !(isSummer(y) && SUMMER_IDS.has(c.id)) && (g < c.gmin || g > c.gmax)) w.push(c.gc ? `Open to grade${c.gmin === c.gmax ? "" : "s"} ${gr} (FISD guide)` : `Usually taken in grade${c.gmin === c.gmax ? "" : "s"} ${gr}. Check with your counselor`);
     if (c.pre.length && !priorUnknown(y, P)) {
       const earlier = new Set();
       P.filter((q) => q.y < y).forEach((q) => q.c.tags.forEach((t) => earlier.add(t)));
@@ -356,9 +363,10 @@ const ROW_ORDER = ["eng","math","sci","ss","wl","fa","pe","tech","speech","healt
 // The summer after a grade sits at the bottom of that grade's column (not after 12th).
 function summerSlot(sy, units) {
   const here = units.filter((u) => u.p.y === sy);
-  const tip = `${GRADE_NAME[sy]} (summer ${state.start + (sy - 8.5)}): FISD Summer School or Frisco Flex. Needs counselor pre-approval; prerequisites must be done by July 15.`;
+  const tip = `${GRADE_NAME[sy]} (summer ${state.start + (sy - 8.5)}): FISD Summer School is online. Up to 1 credit (2 semester courses); every course needs counselor approval and counts in GPA.`;
+  const cr = here.reduce((a, u) => a + u.c, 0);
   return `<div class="ysummer ${here.length ? "has" : ""}" data-y="${sy}" title="${esc(tip)}">
-    <div class="ysh"><span>☀️ Summer ${state.start + (sy - 8.5)}</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
+    <div class="ysh"><span>☀️ Summer ${state.start + (sy - 8.5)}${cr ? ` <small class="${cr > SUMMER_MAX_CREDIT + 1e-9 ? "over" : ""}">${fmt(cr)} of ${SUMMER_MAX_CREDIT} cr</small>` : ""}</span><button class="sadd" data-add="${sy}:" aria-label="Add a course in the ${esc(GRADE_NAME[sy].toLowerCase())}">+ add</button></div>
     ${here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")}
   </div>`;
 }
@@ -496,13 +504,15 @@ function coachSteps() {
   return steps.sort((a, b) => a.y - b.y || a.order - b.order);
 }
 // Middle school and summer are optional: suggest courses there that count toward something still needed.
-const OPTIONAL_IDEAS = { summer: 2, ms: 3 }; // the coach stops suggesting after this many; students can still add more
+const OPTIONAL_IDEAS = { ms: 3 }; // middle school: the coach stops suggesting after this many; students can still add more
 function optionalSteps(y) {
   const mine = interestIds(), out = [];
-  if (state.years[y].length >= OPTIONAL_IDEAS[isSummer(y) ? "summer" : "ms"]) return out;
+  if (isSummer(y) ? periodsUsed(y) >= SUMMER_MAX_CREDIT - 1e-9 : state.years[y].length >= OPTIONAL_IDEAS.ms) return out;
+  const summerOk = (c) => !isSummer(y) || (periodsUsed(y) + c.credit <= SUMMER_MAX_CREDIT + 1e-9 &&
+    (SUMMER_PRE[c.id] || []).every((t) => R.P.some((q) => q.y < y && q.c.tags.includes(t)) || priorUnknown(y)));
   R.reqs.filter((r) => r.k !== "elective" && !r.ok).forEach((r) => {
     const miss = (r.subs || []).filter((s) => !s.ok).flatMap((s) => s.tag.split("|"));
-    const ok = (c) => canPlace(c, y) && !["DC", "IB"].includes(c.lv) &&
+    const ok = (c) => canPlace(c, y) && summerOk(c) && !["DC", "IB"].includes(c.lv) &&
       (c.tags.some((t) => miss.includes(t)) || (!miss.length && c.opts.some((o) => o.b === r.k) && (r.k !== "wl" || !R.bestLang || c.lang === R.bestLang)));
     const opts = CAT.filter(ok).sort((a, b) => (mine.has(b.id) - mine.has(a.id)) || LV_RANK[a.lv] - LV_RANK[b.lv]).slice(0, 3);
     if (opts.length) out.push({ key: `o:${y}:${r.k}`, y, order: 0, title: `Get ahead on ${r.label}`, bucket: r.k, opts,
@@ -520,7 +530,9 @@ function renderCoach() {
     $("#coach").innerHTML = `<div class="coach done">
       <div class="ch"><b>${skipped ? "🧭 Almost there" : f === 8 || isSummer(f) ? "✓ Nothing else to suggest" : `🎉 ${GRADE_NAME[f]} is planned`}</b></div>
       <div class="cw">${skipped ? `You skipped ${plural(skipped, "step")} for ${GRADE_NAME[f]}.`
-        : f === 8 || isSummer(f) ? (state.years[f].length ? `You have ${plural(state.years[f].length, "course")} planned. ` : "") + `${GRADE_NAME[f]} is optional, so that's plenty for most students. Check with your counselor before adding more.`
+        : isSummer(f) ? (periodsUsed(f) >= SUMMER_MAX_CREDIT - 1e-9 ? `Your summer is full: FISD summer school allows up to ${SUMMER_MAX_CREDIT} credit (2 semester courses).`
+          : `No other FISD summer course fits what you still need. Summer is optional.`) + " Every summer course needs counselor approval."
+        : f === 8 ? (state.years[f].length ? `You have ${plural(state.years[f].length, "course")} planned. ` : "") + `${GRADE_NAME[f]} is optional, so that's plenty for most students. Check with your counselor before adding more.`
         : R.yearWarn[f].cr >= 8 ? "All 8 periods are filled and this grade's required courses are in place."
         : `This grade's required courses are in place, and ${fmt(R.yearWarn[f].cr)} credits meets FISD's 6-credit minimum. You can add more, or use Late Arrival / Early Release.`}</div>
       <div class="cfoot">${skipped ? `<button class="primary sm" data-creset>Show skipped steps</button>` : ""}<button class="sm" data-cfocus="all">See the 4-year plan</button></div></div>`;
@@ -552,6 +564,7 @@ function renderCoach() {
 // periods as its credits (a 2-credit CTEC block takes 2; two ½-credit semester courses share one).
 // Middle school and summer are outside the high-school day and aren't limited here.
 const MAX_PERIODS = 8;
+const SUMMER_MAX_CREDIT = 1; // FISD summer school: up to 2 courses (1 full credit); a warning, since other providers exist
 const limited = (y) => y >= 9 && y <= 12 && Number.isInteger(y);
 const periodsUsed = (y) => state.years[y].reduce((s, e) => s + (courseOf(e)?.credit || 0), 0);
 const openPeriods = (y) => Math.max(0, MAX_PERIODS - periodsUsed(y));
@@ -592,7 +605,7 @@ function addCourse(id, y) {
   return true;
 }
 const forMyClass = (c) => !c.cls || c.cls === state.start + 4;
-const eligible = (c, y) => forMyClass(c) && (y === 8 ? c.ms : isSummer(y) ? SUMMER_IDS.has(c.id) && gradeOf(y) >= c.gmin && gradeOf(y) <= c.gmax : y >= c.gmin && y <= c.gmax);
+const eligible = (c, y) => forMyClass(c) && (y === 8 ? c.ms : isSummer(y) ? SUMMER_IDS.has(c.id) && gradeOf(y) >= SUMMER_MIN[c.id] && gradeOf(y) <= c.gmax : y >= c.gmin && y <= c.gmax);
 
 // ---------- interest recommendations (dialog) ----------
 function interestIds() {
@@ -645,7 +658,11 @@ function setPickYear(y) {
   const summer = isSummer(y), base = Math.floor(y);
   pickYear = y;
   $("#pickSummerRow").hidden = !summer;
-  $("#pickGradeTxt").textContent = summer ? "Only courses usually offered in summer" : "Only courses open to this grade";
+  $("#pickGradeTxt").textContent = summer ? `Only FISD summer courses for students entering ${ord(gradeOf(y))} grade` : "Only courses open to this grade";
+  // the summer filter: in a grade's school year it switches the list to the summer after it (none after 12th)
+  $("#pickSumLbl").hidden = base === 12;
+  $("#pickSum").checked = summer;
+  $("#pickSumTxt").textContent = base === 12 ? "" : `☀️ Only courses I can take in the ${GRADE_NAME[base + 0.5].toLowerCase()}`;
   const sec = R.reqs.find((r) => r.k === pickBucket);
   $("#pickTitle").textContent = `Add a ${sec ? sec.label + " " : ""}course · ${GRADE_NAME[y]}`;
   $("#pickWhen").hidden = base === 12; // no summer after 12th
@@ -702,7 +719,7 @@ function renderPicker() {
         <div class="meta">${gpaPill(c)}${c.lv ? `<span class="chip lv">${LV_LABEL[c.lv]}</span>` : ""}
           ${counts.length ? counts.map((b) => `<span class="chip cnt">${BUCKET_LABEL[b]}</span>`).join("") : `<span class="chip el">Elective</span>`}
           ${fills.length ? `<span class="chip need" title="Counts toward a graduation requirement you haven't met yet">✓ You still need: ${esc(fills.filter((b) => BUCKET_LABEL[b]).map((b) => BUCKET_LABEL[b]).join(", ") || "this course")}${fills.includes("required course") ? " (required course)" : ""}</span>` : ""}
-          ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Usually offered in summer school">☀️ Offered in summer</span>` : ""}
+          ${SUMMER_IDS.has(c.id) ? `<span class="chip sun" title="Offered in FISD summer school to students entering grade ${SUMMER_MIN[c.id]} or later">☀️ Summer: entering ${SUMMER_MIN[c.id]}th+</span>` : ""}
           ${FOR_YOU.has(c.id) ? `<span class="chip star" title="Matches an interest you picked">For your interest: ${esc(FOR_YOU.get(c.id))}</span>` : ""}</div>
         ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
         ${c.pre.length ? `<div class="note">Usually taken after: ${esc(c.pre.map((t) => TAG_LABEL[t] || t).join(" or "))}</div>` : ""}
@@ -870,6 +887,12 @@ function init() {
     addEntry(pickYear, { id: o.dataset.id }); renderPicker();
   };
   ["#pickSearch", "#pickDept", "#pickCounts", "#pickLv", "#pickNeeded", "#pickGrade"].forEach((s) => ($(s).oninput = renderPicker));
+  $("#pickSum").onchange = (e) => {
+    const base = Math.floor(pickYear);
+    setPickYear(e.target.checked ? base + 0.5 : base);
+    if (e.target.checked) $("#pickGrade").checked = true; // the summer list is the grade filter
+    renderPicker();
+  };
   $("#pickWhen").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) { setPickYear(+b.dataset.when); renderPicker(); } };
   $("#pickClose").onclick = () => $("#picker").close();
   $("#picker").onclick = (e) => { if (e.target.id === "picker") $("#picker").close(); };

@@ -84,6 +84,7 @@ const COURSES = [
   ["ibbio","IB Biology (FHS)",1,"Science","11-12","sci",{lv:"IB",pre:["chem"]}],
   ["apchem","AP Chemistry",1,"Science","10-12","sci",{lv:"AP",pre:["chem"]}],
   ["envsci","Environmental Science",1,"Science","9-12","sci",{pre:["bio"]}],
+  ["envsys","Environmental Systems",1,"Science","11-12","sci",{gc:1,note:"Offered in FISD summer school (rising 11th–12th grade)"}],
   ["apenv","AP Environmental Science",1,"Science","9-12","sci",{lv:"AP",pre:["bio"]}],
   ["earth","Earth & Space Systems Science",1,"Science","10-12","sci",{pre:["chem","phys"]}],
   ["anat","Anatomy & Physiology",1,"Science","10-12","sci",{pre:["bio"],p:"Health Science"}],
@@ -369,14 +370,14 @@ const PATHWAYS = {
   "Art":"AH","Dance":"AH","Band":"AH","Orchestra":"AH","Choir":"AH","Theatre":"AH",
 };
 
-// Courses commonly available over the summer (FISD Secondary Summer School / Frisco Flex virtual, or
-// counselor-approved Texas Tech, UT or TXVSN). The guide does not publish a summer list, so treat this as typical,
-// not guaranteed. Any other course can still be placed in summer; it will just show a reminder to check.
-const SUMMER_IDS = new Set([
-  "health","profcomm","lfw","ocpe","gov","eco","psych","socio","wg","wh","ush","aphg",
-  "alg1","geo","alg2","digmedia","bct","cs1","spa1","spa2","fre1","fre2","chi1","chi2",
-  "art1","money","sbmf","buslaw","medterm",
-]);
+// FISD Secondary Summer School original-credit courses, from schools.friscoisd.org/page/course-offerings
+// (checked November 2026). id -> the lowest grade the student may be entering (the summer after 8th = 9).
+// Not listed: credit recovery (only for retaking a failed course), English III/IV (early graduates only) and
+// World Geography (transfer students only). Up to 2 courses (1 full credit) a summer; all count in GPA.
+// Other courses can still be placed in summer; they show a reminder that they'd need another approved provider.
+const SUMMER_MIN = { health:9, profcomm:9, lfw:9, bct:9, medterm:10, psych:11, socio:11, envsys:11, gov:12, eco:12 };
+const SUMMER_PRE = { medterm:["bio"] }; // "Required Prerequisite: Biology" for summer Medical Terminology
+const SUMMER_IDS = new Set(Object.keys(SUMMER_MIN));
 
 // Everyday words students might search for, mapped to courses
 const SEARCH_WORDS = {

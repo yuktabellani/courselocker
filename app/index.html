@@ -115,6 +115,8 @@
   .plan.one{grid-template-columns:minmax(0,560px)}
   .ysummer.coach-on{outline:2px solid var(--brand);outline-offset:2px}
   .focussel{font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;align-self:center}
+  .ysh small{font-size:11px;color:var(--muted);font-weight:400;margin-left:4px}
+  .ysh small.over{color:var(--warn);font-weight:600}
   .pwhen{display:flex;gap:6px;flex-wrap:wrap}
   .pwhen button{font-size:13px;padding:5px 12px;border-radius:999px}
   .pwhen button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand);font-weight:600}
@@ -363,11 +365,12 @@
     </div>
     <div class="pwhen" id="pickWhen" role="tablist" aria-label="School year or summer"></div>
     <div class="row" id="pickSummerRow" hidden>
-      <span class="hint" style="margin:0">☀️ Summer courses need counselor pre-approval. Prerequisite courses must be finished by July 15.</span>
+      <span class="hint" style="margin:0">☀️ FISD summer school is online: up to 1 credit (2 semester courses) a summer. Every course needs counselor approval and counts in GPA.</span>
     </div>
     <div class="row">
       <label><input type="checkbox" id="pickNeeded"> Only courses that fill a requirement I still need</label>
       <label><input type="checkbox" id="pickGrade" checked> <span id="pickGradeTxt">Only courses open to this grade</span></label>
+      <label id="pickSumLbl"><input type="checkbox" id="pickSum"> <span id="pickSumTxt">☀️ Only summer courses</span></label>
     </div>
   </div>
   <div class="mlist" id="pickList"></div>
@@ -447,9 +450,9 @@
   </form>
 </section>
 
-<script src="courses.js?v=14"></script>
+<script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>

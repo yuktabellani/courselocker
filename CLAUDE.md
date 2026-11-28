@@ -27,7 +27,8 @@ keep serving the old copy.
     `gc` (grade range is stated in the guide; otherwise warnings say "usually").
   - `langRows()` / `levelRows()` generate the world-language and fine-arts level sequences.
 - `PATHWAYS`: pathway → endorsement code (BI, PS, STEM, AH). Health Science maps to PS and STEM in app.js.
-- `SUMMER_IDS`: courses typically available in summer.
+- `SUMMER_MIN` / `SUMMER_IDS` / `SUMMER_PRE`: FISD summer school original-credit courses, the lowest grade a
+  student may be entering, and summer-only prerequisites (source: schools.friscoisd.org/page/course-offerings).
 - `SEARCH_WORDS`: everyday search words per course id ("robotics", "coding", …).
 
 ### interests.js
@@ -67,7 +68,7 @@ keep serving the old copy.
 - **Focus** (`state.focus`): `"all"` (4-year plan) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
-  "Get ahead" ideas (`optionalSteps`, stops after `OPTIONAL_IDEAS`). `priorUnknown()`: with nothing entered before the
+  "Get ahead" ideas (`optionalSteps`; summer stops at `SUMMER_MAX_CREDIT`, middle school after `OPTIONAL_IDEAS.ms`). `priorUnknown()`: with nothing entered before the
   focused year, prerequisites are assumed done (no suggestion blocks, no warnings).
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`; `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
@@ -77,6 +78,9 @@ keep serving the old copy.
 - 26 credits on the Distinguished plan: Eng 4, Math 4 (Alg I, Geometry, Alg II), Sci 4 (Biology +
   Chem/IPC/Physics), SS 4 (WG, WH, USH, Gov ½, Econ ½), WL 2 (same language), FA 1, PE 1,
   Tech 1, Speech ½, Health ½, Electives 4. Foundation plan: 25 credits (Math 3, Sci 3, Electives 5).
+- Summer school (FISD Secondary Summer School, original credit): only the courses in `SUMMER_MIN`, by the grade the
+  student is entering; up to 2 courses (1 full credit) a summer (`SUMMER_MAX_CREDIT`, a warning, not a block); all count
+  in GPA; counselor approval needed. Credit recovery courses aren't for planning new credit.
 - 5 EOC exams: English I, English II, Algebra I, Biology, US History.
 - Weighted GPA (`gpaWeight()`; source: FISD board vote April 9, 2024, reported by Community Impact; FISD's own GPA page
   and 25-26 guide PDF were unreachable): 5.0 on-level; 5.5 Advanced/GT (also some CTE, ISM, Academic Decathlon, which
