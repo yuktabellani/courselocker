@@ -344,12 +344,13 @@ function renderGrid() {
     let sub, load = "";
     if (y === 8) sub = "High school credit (optional)";
     else {
-      const sy = state.start + (y - 9), yw = R.yearWarn[y];
-      sub = `${sy}–${String(sy + 1).slice(2)}`;
-      load = `<div class="load ${yw.msg ? "warn" : ""}" title="${esc(yw.msg || "Full schedule")}">${y <= 10 ? `${fmt(yw.cr)} of 8 periods` : plural(yw.cr, "credit")}${yw.msg ? "" : " ✓"}</div>`;
+      // Just the periods: no school year. Not-yet-full is neutral, not an error color; details stay in the tooltip and "Things to check".
+      const yw = R.yearWarn[y];
+      sub = "";
+      load = `<div class="load ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</div>`;
     }
     return `<div class="ycard ${y === 8 ? "ms" : ""}">
-      <div class="yhead"><b>${GRADE_NAME[y]}</b><small>${sub}</small>${load}</div>
+      <div class="yhead"><b>${GRADE_NAME[y]}</b>${sub ? `<small>${sub}</small>` : ""}${load}</div>
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
       <button class="add" data-add="${y}:">+ Add course</button>
