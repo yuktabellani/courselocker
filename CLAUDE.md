@@ -96,7 +96,7 @@ keep serving the old copy.
   started): each pathway's steps in order, finished steps ticked, the next step marked, later steps shown but not
   addable yet; "Hide pathways" sets `state.hidePaths`. Other course rows and plan cards show "Step 2 of 4 · pathway";
   the coach's quick picks offer the next course in any sequence the student started.
-- **Planning assistant** (💬 Ask, `#chat` panel, `setupChat`/`askChat`/`planSummary` in app.js): sends the recent
+- **Planning assistant** (Ask, `#chat` panel, `setupChat`/`askChat`/`planSummary` in app.js): sends the recent
   messages plus a text summary of the plan (no name or email) to `POST /api/chat` (`lib/chat.js`, publik `publik-fast`,
   billed to the student's publik key). The knowledge base (`lib/knowledge.js`) is built from public/courses.js and
   public/interests.js plus a rules summary, so keep that summary in sync with the rules below. Replies may contain

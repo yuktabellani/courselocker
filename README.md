@@ -66,7 +66,7 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   move it to another year or summer (press and hold on a phone).
 - **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
   requirement, and things to check.
-- **💬 Ask**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
+- **Ask**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
   add the courses it suggests (runs through publik).
 - **Course ideas**: recommended course pathways based on the student's interests.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,

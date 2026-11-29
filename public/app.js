@@ -1459,7 +1459,7 @@ function init() {
   if (!state.onboarded) showWelcome(isParent() ? "child" : "new");
 }
 
-// ---------- Planning assistant (💬 Ask) ----------
+// ---------- Planning assistant (Ask) ----------
 // The conversation lives only in this page; each question sends the recent messages and a text summary of the plan
 // to /api/chat (the AI runs through the student's publik account). [[add:id:year]] in a reply becomes an Add button.
 let chatMsgs = [], chatBusy = false;
