@@ -111,7 +111,7 @@ keep serving the old copy.
   count toward, credits when not 1, and a GPA badge on every catalog course (custom courses have none). The badge
   colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
-  (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
+  (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", "☀️ Summer school courses only" (`#pickSun`, `SUMMER_IDS`; hidden on a summer, which lists those already), and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 - **Summer outside FISD summer school**: a course FISD summer school doesn't offer (`needsSummerOk`) can still go in a

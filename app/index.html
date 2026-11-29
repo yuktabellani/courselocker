@@ -437,7 +437,7 @@
   .impmiss{margin-top:8px;font-size:12.5px}
   .impmiss ul{margin:4px 0 0;padding-left:20px;color:var(--muted)}
   .wfoot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:8px}
-  #wCancel[hidden],#btnAddKid[hidden],#btnRmKid[hidden],.kidsel[hidden]{display:none}
+  #pickSunRow[hidden],#wCancel[hidden],#btnAddKid[hidden],#btnRmKid[hidden],.kidsel[hidden]{display:none}
   .wfoot button{font-size:15px;padding:9px 20px}
   .wfoot .primary{padding:12px 26px;font-size:16px;border-radius:12px}
   @media (max-width:560px){.wcard{padding:24px 16px 20px}.wset{padding:12px 14px 4px}.wcard h2{font-size:26px}}
@@ -537,6 +537,7 @@
     <input type="hidden" id="pickCounts">
     <div class="popts">
       <label><input type="checkbox" id="pickNeeded"> Only what I still need</label>
+      <label id="pickSunRow" title="Only courses FISD summer school offers (original credit)"><input type="checkbox" id="pickSun"> ☀️ Summer school courses only</label>
       <label><input type="checkbox" id="pickAll"> <span id="pickAllTxt">Show courses I can't take yet</span></label>
     </div>
     <div class="psum" id="pickSummerRow" hidden>☀️ FISD summer school is online: up to 1 credit a summer. Every course needs counselor approval and counts in GPA.</div>
@@ -687,6 +688,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=61"></script>
+<script src="app.js?v=62"></script>
 </body>
 </html>

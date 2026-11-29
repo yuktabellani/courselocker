@@ -954,6 +954,7 @@ function openPicker(y, bucket = "", { lv = "", q = "" } = {}) {
   $("#pickCounts").value = bucket;
   $("#pickNeeded").checked = false;
   $("#pickAll").checked = false;
+  $("#pickSun").checked = false;
   $("#cCounts").value = bucket === "elective" ? "" : bucket;
   renderPicker();
   $("#picker").showModal();
@@ -971,6 +972,9 @@ function renderPicker() {
   const lv = $("#pickLv").value, cnt = $("#pickCounts").value;
   // one switch for courses they can't take yet: wrong grade (or not offered that summer) and missing prerequisites
   const onlyNeed = $("#pickNeeded").checked, showAll = $("#pickAll").checked;
+  // a summer already lists summer school courses, so the summer-only filter is for the school year
+  $("#pickSunRow").hidden = isSummer(pickYear);
+  const sunOnly = !isSummer(pickYear) && $("#pickSun").checked;
   const SUBJ = [["", "All"], ["eng", "English"], ["math", "Math"], ["sci", "Science"], ["ss", "Social Studies"], ["wl", "World Language"],
     ["fa", "Fine Arts"], ["pe", "PE"], ["tech", "Technology"], ["speech", "Speech"], ["health", "Health"], ["elective", "Electives"]];
   $("#pickSubj").innerHTML = SUBJ.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cnt}" class="${k === cnt ? "on" : ""}" data-subj="${k}">${l}</button>`).join("");
@@ -988,6 +992,7 @@ function renderPicker() {
     const hay = (c.name + " " + c.dept + " " + (c.lv ? LV_LABEL[c.lv] : "") + " " + c.paths.join(" ") + " " + (SEARCH_WORDS[c.id] || "")).toLowerCase();
     if (toks.length && !toks.every((t) => hay.includes(t))) return false;
     if (onlyNeed && !fillsNeed(c).length) return false;
+    if (sunOnly && !SUMMER_IDS.has(c.id)) return false;
     return true;
   });
   const baseIds = new Set(base.map((c) => c.id));
@@ -1424,13 +1429,13 @@ function init() {
     // added: back to the plan (the toast says where it went and offers Undo); no room: stay so they can pick another
     add({});
   };
-  ["#pickSearch", "#pickLv", "#pickNeeded", "#pickAll"].forEach((s) => ($(s).oninput = renderPicker));
+  ["#pickSearch", "#pickLv", "#pickNeeded", "#pickAll", "#pickSun"].forEach((s) => ($(s).oninput = renderPicker));
   $("#pickSubj").onclick = (e) => { const b = e.target.closest("[data-subj]"); if (b) { $("#pickCounts").value = b.dataset.subj; renderPicker(); } };
   $("#pickList").addEventListener("click", (e) => {
     const pp = e.target.closest("[data-ppaths]");
     if (pp) { state.hidePaths = pp.dataset.ppaths === "hide"; save(); return renderPicker(); }
     if (!e.target.closest("[data-pclear]")) return;
-    $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = ""; $("#pickNeeded").checked = false; renderPicker();
+    $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = ""; $("#pickNeeded").checked = false; $("#pickSun").checked = false; renderPicker();
   });
   $("#pickWhen").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) { setPickYear(+b.dataset.when); renderPicker(); } };
   $("#pickClose").onclick = () => $("#picker").close();
