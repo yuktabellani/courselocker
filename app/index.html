@@ -459,7 +459,7 @@
   <select id="kidSel" class="kidsel" hidden aria-label="Whose plan to show"></select>
   <span class="hsub" id="hdrSub"></span>
   <div class="spacer"></div>
-  <button id="btnChat" class="chatbtn ideas"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M5 3.5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7.2l-4.6 3.6a.6.6 0 0 1-1-.5v-3.1H5a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z"/><circle cx="8" cy="10.5" r="1.25" fill="#fff"/><circle cx="12" cy="10.5" r="1.25" fill="#fff"/><circle cx="16" cy="10.5" r="1.25" fill="#fff"/></svg>Ask</button>
+  <button id="btnChat" class="chatbtn ideas" title="Ask the AI planning assistant"><svg class="ico ai" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 7h10.5A2.5 2.5 0 0 1 17 9.5v6a2.5 2.5 0 0 1-2.5 2.5H9.6l-3.9 3.1a.5.5 0 0 1-.8-.4V18H4a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 4 7z"/><circle cx="6" cy="12.5" r="1.1" fill="#fff"/><circle cx="9.25" cy="12.5" r="1.1" fill="#fff"/><circle cx="12.5" cy="12.5" r="1.1" fill="#fff"/><path fill="var(--coral)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" d="M18.3.4l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"/></svg>Ask AI</button>
   <button class="primary ideas" id="btnRecs"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M11 2.5l2.1 5.8 5.9 2.2-5.9 2.2L11 18.5l-2.1-5.8L3 10.5l5.9-2.2z"/><path d="M18.5 14l1 2.6 2.5 1-2.5 1-1 2.6-1-2.6-2.5-1 2.5-1z" opacity=".75"/></svg>Course ideas</button>
   <details class="menu" id="moreMenu">
     <summary class="avatar" id="avatar" title="Menu" aria-label="Menu">⋯</summary>
@@ -507,7 +507,7 @@
   </div>
   <div class="toast" id="toast" hidden></div>
   <aside id="chat" class="chat" hidden aria-label="Planning assistant">
-    <div class="chat-h"><b class="ideas-h"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M5 3.5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7.2l-4.6 3.6a.6.6 0 0 1-1-.5v-3.1H5a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z"/><circle cx="8" cy="10.5" r="1.25" fill="#fff"/><circle cx="12" cy="10.5" r="1.25" fill="#fff"/><circle cx="16" cy="10.5" r="1.25" fill="#fff"/></svg>Ask about your plan</b><button id="chatNew" class="link" type="button">New chat</button><button id="chatClose" class="pclose" type="button" aria-label="Close">✕</button></div>
+    <div class="chat-h"><b class="ideas-h"><svg class="ico ai" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 7h10.5A2.5 2.5 0 0 1 17 9.5v6a2.5 2.5 0 0 1-2.5 2.5H9.6l-3.9 3.1a.5.5 0 0 1-.8-.4V18H4a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 4 7z"/><circle cx="6" cy="12.5" r="1.1" fill="#fff"/><circle cx="9.25" cy="12.5" r="1.1" fill="#fff"/><circle cx="12.5" cy="12.5" r="1.1" fill="#fff"/><path fill="var(--coral)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" d="M18.3.4l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"/></svg>AI planning assistant</b><button id="chatNew" class="link" type="button">New chat</button><button id="chatClose" class="pclose" type="button" aria-label="Close">✕</button></div>
     <div class="chat-log" id="chatLog" aria-live="polite"></div>
     <form class="chat-f" id="chatForm">
       <textarea id="chatIn" rows="2" maxlength="1500" placeholder="Ask about courses, sequences, summer, GPA…" aria-label="Your question"></textarea>
@@ -683,6 +683,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

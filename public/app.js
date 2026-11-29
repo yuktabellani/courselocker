@@ -1459,7 +1459,7 @@ function init() {
   if (!state.onboarded) showWelcome(isParent() ? "child" : "new");
 }
 
-// ---------- Planning assistant (Ask) ----------
+// ---------- AI planning assistant (Ask AI) ----------
 // The conversation lives only in this page; each question sends the recent messages and a text summary of the plan
 // to /api/chat (the AI runs through the student's publik account). [[add:id:year]] in a reply becomes an Add button.
 let chatMsgs = [], chatBusy = false;
@@ -1516,7 +1516,7 @@ function renderChat() {
       "Am I on track to graduate?",
       "Should I take AP or Advanced courses?",
     ];
-    log.innerHTML = `<div class="chat-start"><p>Hi${state.name ? " " + esc(state.name) : ""}! I know FISD's graduation rules and course catalog, and I can see your plan. Ask me anything, or try:</p>
+    log.innerHTML = `<div class="chat-start"><p>Hi${state.name ? " " + esc(state.name) : ""}! I'm CourseLocker's AI planning assistant. I know FISD's graduation rules and course catalog, and I can see your plan. Ask me anything, or try:</p>
       ${starters.map((q) => `<button type="button" data-chq="${esc(q)}">${esc(q)}</button>`).join("")}
       ${HOSTED ? "" : `<p style="margin-top:8px">The assistant works on the website after you sign in.</p>`}</div>`;
     return;
