@@ -114,6 +114,10 @@ keep serving the old copy.
   (`openPicker`, `renderPicker`; filters: search, level, subject chips (`#pickSubj` → hidden `#pickCounts`), "Only what I still need", and
   "Show courses I can't take yet" (`#pickAll`: wrong grade/summer or prerequisites not in an earlier year, listed last); `#pickWhen` switches between a grade and the summer after it via `setPickYear`) and the recommendations dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
+- **Summer outside FISD summer school**: a course FISD summer school doesn't offer (`needsSummerOk`) can still go in a
+  summer (picker: "Show courses not offered in FISD summer school"; or dragged). `askSummerOk` opens the approval box first:
+  approved → added with `appr`; not yet → added with its warning; cancel → not added / drag undone. While dragging, empty
+  summers open into a "Drop here for summer" zone.
 - **Counselor approval** (`openAppr`/`setupAppr`, `#apprDlg`): the ⚠️ on a card, or "Counselor approved?" in Things to
   check, lets the student mark a course approved (`entry.appr = {note}`), e.g. an online course, a non-FISD summer course
   or college credit. `evaluate()` then moves its warnings to `p.held` and `p.warn` is empty; the card shows ✓ Approved.

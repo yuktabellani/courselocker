@@ -742,31 +742,54 @@ function showMean(input, box) {
     list.map((c) => `<button type="button" class="sm" data-usecat="${c.id}" title="Use ${esc(c.name)} from the course list">${esc(c.name)}${typo ? "?" : ""}</button>`).join("");
 }
 // Counselor approval: clears a course's warnings (online course, summer school, college credit, a grade exception …).
-let approving = null; // {y, uid}
+// The same box asks first when a course FISD summer school doesn't offer goes into a summer (added or dragged).
+let approving = null; // edit: {y, uid}; ask: {ask: true, yes(note), no(), cancel()}
+const needsSummerOk = (c, y) => isSummer(y) && !c.custom && !eligible(c, y);
+function showApprBox(name, lead, list, note, okLabel, offLabel) {
+  $("#aTitle").textContent = name;
+  $("#aLead").textContent = lead;
+  $("#aList").innerHTML = list.length ? list.map((w) => `<li>${esc(w)}</li>`).join("") : "<li>No warnings right now.</li>";
+  $("#aNote").value = note;
+  $("#aOk").textContent = okLabel;
+  $("#aOff").textContent = offLabel || "";
+  $("#aOff").hidden = !offLabel;
+  $("#apprDlg").showModal();
+}
 function openAppr(y, id) {
   const p = R.P.find((q) => q.y === y && q.e.uid === id); if (!p) return;
   approving = { y, uid: id };
-  const on = !!p.e.appr, list = on ? p.held : p.warn;
-  $("#aTitle").textContent = p.c.name;
-  $("#aList").innerHTML = list.length ? list.map((w) => `<li>${esc(w)}</li>`).join("") : "<li>No warnings right now.</li>";
-  $("#aLead").textContent = on ? "Your counselor approved this course, so these warnings are hidden:" : "This course has warnings:";
-  $("#aNote").value = p.e.appr?.note || "";
-  $("#aOk").textContent = on ? "Save" : "✓ My counselor approved it";
-  $("#aOff").hidden = !on;
-  $("#apprDlg").showModal();
+  const on = !!p.e.appr;
+  showApprBox(p.c.name, on ? "Your counselor approved this course, so these warnings are hidden:" : "This course has warnings:",
+    on ? p.held : p.warn, p.e.appr?.note || "", on ? "Save" : "✓ My counselor approved it", on ? "Remove approval" : "");
+}
+/** Ask before a course FISD summer school doesn't offer goes into summer y. */
+function askSummerOk(c, y, { yes, no, cancel = () => {} }) {
+  approving = { ask: true, yes, no, cancel };
+  showApprBox(c.name, `Has your counselor approved taking it in the ${GRADE_NAME[y].toLowerCase()}?`,
+    ["FISD summer school doesn't offer this course for that summer. Taking it then (for example online, or for college credit) needs your counselor's approval."],
+    "", "✓ Yes, my counselor approved it", "Not yet, add it anyway");
 }
 function setupAppr() {
   const entry = () => state.years[approving.y].find((x) => x.uid === approving.uid);
+  const finish = (fn) => { const a = approving; approving = null; $("#apprDlg").close(); fn(a); };
   $("#aForm").onsubmit = (ev) => {
     ev.preventDefault();
+    const note = $("#aNote").value.trim().slice(0, 120);
+    if (approving?.ask) return finish((a) => a.yes(note));
     const e = entry(), was = !!e.appr;
-    e.appr = { note: $("#aNote").value.trim().slice(0, 120) };
-    $("#apprDlg").close(); render();
+    e.appr = { note };
+    finish(() => {});
+    render();
     if (!was) toast(`Marked <b>${esc(courseOf(e).name)}</b> as approved by your counselor.`, () => { delete e.appr; render(); });
   };
-  $("#aOff").onclick = () => { delete entry().appr; $("#apprDlg").close(); render(); };
+  $("#aOff").onclick = () => {
+    if (approving?.ask) return finish((a) => a.no());
+    delete entry().appr; finish(() => {}); render();
+  };
   $("#aCancel").onclick = () => $("#apprDlg").close();
   $("#apprDlg").onclick = (ev) => { if (ev.target.id === "apprDlg") $("#apprDlg").close(); };
+  // closed any other way (Cancel, Esc, outside click): an ask is cancelled
+  $("#apprDlg").addEventListener("close", () => { const a = approving; approving = null; if (a?.ask) a.cancel(); });
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-appr]"); if (!b) return;
     const [y, u] = b.dataset.appr.split(":"); openAppr(+y, u);
@@ -969,14 +992,14 @@ function renderPicker() {
   });
   const baseIds = new Set(base.map((c) => c.id));
   const cant = base.filter((c) => !can(c)).length;
-  $("#pickAllTxt").textContent = `Show courses I can't take yet${cant ? ` (${cant})` : ""}`;
+  $("#pickAllTxt").textContent = `${isSummer(pickYear) ? "Show courses not offered in FISD summer school" : "Show courses I can't take yet"}${cant ? ` (${cant})` : ""}`;
   $("#pickAllTxt").parentElement.title = isSummer(pickYear) ? "Courses FISD summer school doesn't offer for this grade, or whose prerequisites aren't in your plan"
     : "Courses for other grades, or whose prerequisites aren't in an earlier year of your plan";
   FOR_YOU = interestIds();
 
   const row = (c, inPath) => {
     const planned = inPlan.has(c.id) && !c.rep, noRoom = !planned && !fits(pickYear, c.credit);
-    const notYet = !eligible(c, pickYear) ? (isSummer(pickYear) ? "Not offered in FISD summer school for this grade" : `For grade${c.gmin === c.gmax ? "" : "s"} ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}`)
+    const notYet = !eligible(c, pickYear) ? (isSummer(pickYear) ? "Not in FISD summer school · needs counselor approval" : `For grade${c.gmin === c.gmax ? "" : "s"} ${c.gmin === c.gmax ? c.gmin : c.gmin + "–" + c.gmax}`)
       : !hasPre(c) ? `Take ${c.pre.map((t) => TAG_LABEL[t] || t).join(" or ")} first` : "";
     const dis = planned || noRoom || (inPath && notYet); // in a pathway, later steps are shown for the sequence, not to add yet
     const counts = c.parts ? c.parts.map((x) => x.o) : c.opts.map((o) => o.b);
@@ -1270,10 +1293,15 @@ function setupDrag() {
     state.years[to].push(e);
     lastAdded = id;
     render();
-    const p = R.P.find((q) => q.e.uid === id);
-    toast(`Moved <b>${esc(nameOf(e))}</b> to ${GRADE_NAME[to]}${p?.warn.length ? ` · ⚠️ ${esc(p.warn[0])}` : ""}`, () => {
-      state.years[to] = state.years[to].filter((x) => x.uid !== id); state.years[from].push(e); lastAdded = id; render();
-    });
+    const back = () => { state.years[to] = state.years[to].filter((x) => x.uid !== id); state.years[from].push(e); lastAdded = id; render(); };
+    const done = () => {
+      const p = R.P.find((q) => q.e.uid === id);
+      toast(`Moved <b>${esc(nameOf(e))}</b> to ${GRADE_NAME[to]}${p?.warn.length ? ` · ⚠️ ${esc(p.warn[0])}` : ""}`, back);
+    };
+    // a course FISD summer school doesn't offer: ask whether the counselor approved it (Cancel puts it back)
+    const c = courseOf(e);
+    if (!e.appr && needsSummerOk(c, to)) return askSummerOk(c, to, { yes: (note) => { e.appr = { note }; render(); done(); }, no: done, cancel: back });
+    done();
   }
 
   $("#plan").addEventListener("pointerdown", (ev) => {
@@ -1390,8 +1418,11 @@ function init() {
   $("#pickList").onclick = (e) => {
     const o = e.target.closest(".opt");
     if (!o || o.classList.contains("dis")) return;
+    const c = BY_ID[o.dataset.id], y = pickYear;
+    const add = (extra) => { if (addEntry(y, { id: c.id, ...extra })) $("#picker").close(); else renderPicker(); };
+    if (needsSummerOk(c, y)) return askSummerOk(c, y, { yes: (note) => add({ appr: { note } }), no: () => add({}) });
     // added: back to the plan (the toast says where it went and offers Undo); no room: stay so they can pick another
-    if (addEntry(pickYear, { id: o.dataset.id })) $("#picker").close(); else renderPicker();
+    add({});
   };
   ["#pickSearch", "#pickLv", "#pickNeeded", "#pickAll"].forEach((s) => ($(s).oninput = renderPicker));
   $("#pickSubj").onclick = (e) => { const b = e.target.closest("[data-subj]"); if (b) { $("#pickCounts").value = b.dataset.subj; renderPicker(); } };

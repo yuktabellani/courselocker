@@ -241,6 +241,10 @@
   .drag-ghost{position:fixed;z-index:100;pointer-events:none;width:200px;transform:rotate(2deg);box-shadow:inset 3px 0 0 var(--c),0 16px 40px rgba(18,48,45,.22)!important;cursor:grabbing}
   body.is-dragging,body.is-dragging *{cursor:grabbing!important}
   body.is-dragging .ycard,body.is-dragging .ysummer{transition:background .12s,box-shadow .12s}
+  /* while dragging, each summer opens up into a clear drop zone */
+  body.is-dragging .ysummer{min-height:58px;border:2px dashed var(--sunline);background:var(--sun);padding:6px 8px;border-radius:12px}
+  body.is-dragging .ysummer:not(.has)::after{content:"Drop here for summer";font-size:12px;color:#a16207;text-align:center;padding:2px 0}
+  body.is-dragging .ysummer .sadd{visibility:hidden}
   .ycard.drop-ok,.ysummer.drop-ok{background:#eef8f6;border-color:#5fb8ab;box-shadow:0 0 0 3px #d7efea}
   .ycard.drop-no,.ysummer.drop-no{background:#fdf4f3;border-color:#f1b5ad}
   .dropmsg{font-size:11.5px;font-weight:600;color:var(--bad);text-align:center;padding:2px}
@@ -683,6 +687,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=60"></script>
+<script src="app.js?v=61"></script>
 </body>
 </html>
