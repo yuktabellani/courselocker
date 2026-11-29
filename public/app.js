@@ -1257,9 +1257,9 @@ function setupWelcome() {
     const kid = isParent();
     const hi = kid ? `<b>${esc(name)}</b>'s plan is ready.${state.others?.length ? " Switch children with the menu at the top." : ""}` : `Welcome, ${esc(name)}!`;
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
-    if (state.focus !== "all") return toast(`${hi}${took} Open Guide for step-by-step help with ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
+    if (state.focus !== "all") return toast(`${hi}${took} Open Pathfinder for step-by-step help with ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
     if (ints.length) setGuide(true, "ideas"); // course ideas for their interests, beside the plan
-    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Open Guide → Ideas anytime to explore by interest."}`);
+    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Open Pathfinder → Ideas anytime to explore by interest."}`);
   };
   $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
   setupImport();

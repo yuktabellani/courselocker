@@ -42,7 +42,7 @@
   .hbreak{display:none}
   .menu .pop{max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);overflow:auto}
   .ideas{justify-content:center}
-  /* phones: brand + avatar on top, then whose plan, then Ask AI and Guide side by side */
+  /* phones: brand + avatar on top, then whose plan, then Ask AI and Pathfinder side by side */
   @media (max-width:700px){
     header{padding:10px 14px;gap:8px}
     header h1{order:0;flex:1}
@@ -515,7 +515,7 @@
   <span class="hsub" id="hdrSub"></span>
   <div class="spacer"></div>
   <button id="btnChat" class="chatbtn ideas" title="Ask the AI planning assistant"><svg class="ico ai" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 7h10.5A2.5 2.5 0 0 1 17 9.5v6a2.5 2.5 0 0 1-2.5 2.5H9.6l-3.9 3.1a.5.5 0 0 1-.8-.4V18H4a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 4 7z"/><circle cx="6" cy="12.5" r="1.1" fill="#fff"/><circle cx="9.25" cy="12.5" r="1.1" fill="#fff"/><circle cx="12.5" cy="12.5" r="1.1" fill="#fff"/><path fill="var(--coral)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" d="M18.3.4l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"/></svg>Ask AI</button>
-  <button class="primary ideas" id="btnGuide" aria-expanded="false" aria-controls="guide" title="Step-by-step help and course ideas"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Guide<span class="gcount" id="guideCount" hidden></span></button>
+  <button class="primary ideas" id="btnGuide" aria-expanded="false" aria-controls="guide" title="Step-by-step help and course ideas"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Pathfinder<span class="gcount" id="guideCount" hidden></span></button>
   <details class="menu" id="moreMenu">
     <summary class="avatar" id="avatar" title="Menu" aria-label="Menu">⋯</summary>
     <div class="pop">
@@ -573,9 +573,9 @@
 <p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
 
 <!-- Guide (sidecar): opened from the Guide button; no overlay, so the plan stays usable. Tabs: Next step (coach), Ideas (interests) -->
-<section id="guide" class="guide" aria-label="Guide" inert>
+<section id="guide" class="guide" aria-label="Pathfinder" inert>
   <div class="gtop">
-    <div class="gtabs" role="tablist" aria-label="Guide">
+    <div class="gtabs" role="tablist" aria-label="Pathfinder">
       <button type="button" role="tab" id="gTabNext" data-gtab="next" aria-controls="coach">Next step</button>
       <button type="button" role="tab" id="gTabIdeas" data-gtab="ideas" aria-controls="recs">Ideas</button>
     </div>
@@ -744,6 +744,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>

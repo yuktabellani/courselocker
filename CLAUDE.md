@@ -76,8 +76,8 @@ keep serving the old copy.
   columns, the main area), `summerSlot()` (the summer after each grade, at the bottom of that grade's column; none after 12th) and `renderLower`; tiles, tracker
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
   (`R.E`) but not shown; there is no quick-search bar (adding is per year via the picker).
-- **Guide** (`#guide`, `setGuide(open, tab)`, `state.guideOpen` / `state.guideTab`): a sidecar opened from the header's
-  Guide button (`#btnGuide`, with a count of steps left). It slides in from the right (a bottom sheet on phones), has no overlay
+- **Pathfinder** (the Guide; on screen it's called Pathfinder; code keeps `guide` names: `#guide`, `setGuide(open, tab)`, `state.guideOpen` / `state.guideTab`): a sidecar opened from the header's
+  Pathfinder button (`#btnGuide`, with a count of steps left). It slides in from the right (a bottom sheet on phones), has no overlay
   so the plan stays usable, and closes with × or Esc. Tabs: **Next step** (the coach, below) and **Ideas** (`renderRecs` → `#recs`,
   course pathways by interest; it replaced the old Course ideas dialog).
 - **Coach** (`coachSteps`/`renderCoach` → `renderCoachCard`, `#coach` in the Guide's Next step tab):
