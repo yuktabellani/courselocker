@@ -39,6 +39,22 @@
   .menu > summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:#fff;font-size:15px;line-height:1.2}
   .menu > summary::-webkit-details-marker{display:none}
   .menu[open] > summary{background:var(--chip)}
+  .hbreak{display:none}
+  .menu .pop{max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);overflow:auto}
+  .ideas{justify-content:center}
+  /* phones: brand + avatar on top, then whose plan, then Ask AI and Course ideas side by side */
+  @media (max-width:700px){
+    header{padding:10px 14px;gap:8px}
+    header h1{order:0;flex:1}
+    header .menu{order:1}
+    header .spacer{display:none}
+    header .hbreak{display:block;flex-basis:100%;height:0}
+    header .hb1{order:1}
+    header .hb2{order:3}
+    header .kidsel{order:2}
+    header .hsub{order:3;flex:1}
+    header > #btnChat,header > #btnRecs{order:4;flex:1 1 0;padding:9px 10px}
+  }
   .menu > summary.avatar{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--coral);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(249,115,98,.35)}
   .menu[open] > summary.avatar,.menu > summary.avatar:hover{background:#ef5f4d}
   .menu .pop{position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:250px;display:flex;flex-direction:column;z-index:10}
@@ -122,6 +138,13 @@
   .coach .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
   .coach .ch b{font-size:11.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;opacity:.85}
   .coach .ch span{font-size:11.5px;opacity:.75}
+  .coach .cx{border:0;background:none;color:rgba(255,255,255,.8);font-size:19px;line-height:1;padding:0 2px;margin-left:4px;align-self:flex-start;cursor:pointer}
+  .coach .cx:hover{color:#fff}
+  .coach.done .cx{color:var(--faint)}.coach.done .cx:hover{color:var(--ink)}
+  .coach .ch{align-items:flex-start}
+  .coach .ch span{margin-left:auto}
+  .coach-show{border:1px dashed #b9d6d1;background:transparent;color:var(--brand);font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:999px}
+  .coach-show:hover{background:var(--brand2)}
   .coach .ct{font-weight:700;font-size:16px;line-height:1.3}
   .coach .cw{color:rgba(255,255,255,.85);font-size:12.5px;line-height:1.45}
   .coach .ccats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -494,6 +517,8 @@
         </select>
       </label>
       <hr>
+      <button id="btnCoach">🧭 Hide next steps</button>
+      <hr>
       <button id="btnAddKid">＋ Add a child</button>
       <button id="btnReset" style="color:var(--bad)">↺ Start over</button>
       <button id="btnRmKid" hidden style="color:var(--bad)">✕ Remove this child</button>
@@ -505,6 +530,7 @@
     </div>
   </details>
   <input type="file" id="fileIn" accept=".json" hidden>
+  <i class="hbreak hb1" aria-hidden="true"></i><i class="hbreak hb2" aria-hidden="true"></i>
 </header>
 
 <main>
@@ -698,6 +724,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=65"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>

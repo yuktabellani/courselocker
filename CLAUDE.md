@@ -81,7 +81,9 @@ keep serving the old copy.
   (English, Math, Science, Social Studies) each year until that requirement is met, then an "other periods" card
   listing still-required subjects and other uses (interests, AP, electives, Late Arrival) with quick picks
   (required subjects first). Requirements still short once every year is full get their own steps (`BUCKET_GRADE`). Suggestions favor the student's interests; the target year's column
-  is outlined. Skipped steps are kept in `state.coachSkip`.
+  is outlined. Skipped steps are kept in `state.coachSkip`. The × on the card hides the coach to plan on one's own
+  (`state.hideCoach`, `renderCoach` → `renderCoachCard`); a "Show next steps" link and the avatar menu (`#btnCoach`) bring it back.
+  On phones the header is three rows (brand + avatar, whose plan, Ask AI + Course ideas) via `.hbreak` line breaks.
 - **Focus** (`state.focus`): `"all"` (the whole "High School Plan"; never call it a 4-year plan, since it starts in middle school) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional

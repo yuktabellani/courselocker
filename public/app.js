@@ -625,7 +625,15 @@ function fullPlanSteps() {
     ...coachSteps().filter((st) => !past.includes(st.y)),
   ];
 }
+// The student can hide the coach to plan on their own (state.hideCoach); a link and the avatar menu bring it back.
 function renderCoach() {
+  document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
+  $("#btnCoach").textContent = state.hideCoach ? "🧭 Show next steps" : "🧭 Hide next steps";
+  if (state.hideCoach) { $("#coach").innerHTML = `<button type="button" class="coach-show" data-cshow>Show next steps</button>`; return; }
+  renderCoachCard();
+  $("#coach .ch")?.insertAdjacentHTML("beforeend", `<button type="button" class="cx" data-chide title="Hide next steps (plan on your own)" aria-label="Hide next steps">×</button>`);
+}
+function renderCoachCard() {
   const mine = interestIds();
   const skip = new Set(state.coachSkip || []);
   const f = state.focus;
@@ -1384,8 +1392,16 @@ function init() {
     if (t.dataset.cmore) { const [y, b, lv, q] = t.dataset.cmore.split(":"); openPicker(+y, b, { lv, q }); }
     if (t.dataset.cskip) { state.coachSkip = [...(state.coachSkip || []), t.dataset.cskip]; render(); }
     if (t.dataset.creset !== undefined) { state.coachSkip = []; render(); }
+    if (t.dataset.chide !== undefined) setCoach(false);
+    if (t.dataset.cshow !== undefined) setCoach(true);
     if (t.dataset.cgo) { state.focus = t.dataset.cgo === "all" ? "all" : +t.dataset.cgo; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   };
+  function setCoach(on) {
+    if (on) delete state.hideCoach; else state.hideCoach = true;
+    render();
+    if (!on) toast("Next steps hidden. Turn them back on anytime from your menu.", () => setCoach(true));
+  }
+  $("#btnCoach").onclick = () => setCoach(!!state.hideCoach);
   $("#focusSel").innerHTML = `<option value="all">All years (High School Plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
   ["#focusPrev", "#focusNext"].forEach((id) => ($(id).onclick = (e) => { state.focus = +e.currentTarget.dataset.go; render(); }));
   $("#focusSel").onchange = (e) => { state.focus = e.target.value === "all" ? "all" : +e.target.value; render(); };
