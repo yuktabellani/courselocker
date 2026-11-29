@@ -1,8 +1,8 @@
 # CourseLocker
 
-A 4-year high school course planner for Frisco ISD, at https://courselocker.vercel.app.
+A high school course planner for Frisco ISD (8th grade through 12th, plus summers), at https://courselocker.vercel.app.
 
-A planner for Frisco ISD students to build a 4-year high school plan and see, as they
+A planner for Frisco ISD students to build a High School Plan and see, as they
 add courses, which graduation requirements are met and which are still open.
 
 It's a website: students sign in with Google, then with [publik](https://publikhq.com), and their

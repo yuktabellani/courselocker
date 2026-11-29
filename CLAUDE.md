@@ -55,7 +55,7 @@ keep serving the old copy.
   A student account can switch with ⋯ → "Plan for a child": its plan becomes the first child's plan (Cancel undoes it).
 - **Welcome page** (`#welcome`, `setupWelcome`/`showWelcome(mode)`; mode `"new"` or `"child"`): shown while `state.onboarded` is false
   (a new plan, or after Start over). Titled sections: About you (`#wYou`, the user's first name, and who the plan is for),
-  the student (grade; a parent lists children; mode `"child"` asks the child's name), Your plan (district, 4-year or one
+  the student (grade; a parent lists children; mode `"child"` asks the child's name), Your plan (district, the full High School Plan or one
   year), interests (chips, no descriptions) and courses already taken. For a parent the user's name is saved as `parent`. Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
@@ -82,13 +82,13 @@ keep serving the old copy.
   listing still-required subjects and other uses (interests, AP, electives, Late Arrival) with quick picks
   (required subjects first). Requirements still short once every year is full get their own steps (`BUCKET_GRADE`). Suggestions favor the student's interests; the target year's column
   is outlined. Skipped steps are kept in `state.coachSkip`.
-- **Focus** (`state.focus`): `"all"` (4-year plan) or one year key (8, 9–12, or a summer). Chosen on the welcome page
+- **Focus** (`state.focus`): `"all"` (the whole "High School Plan"; never call it a 4-year plan, since it starts in middle school) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
   "Get ahead" ideas (`optionalSteps`; summer stops at `SUMMER_MAX_CREDIT`, middle school after `OPTIONAL_IDEAS.ms`). `priorUnknown()`: with nothing entered before the
   focused year, prerequisites are assumed done (no suggestion blocks, no warnings).
   Year by year: when a year is done the coach offers "Next: plan …" (`nextFocus`), the optional summer, and finally
-  the full 4-year plan; ← / → buttons beside the title (`#focusPrev`/`#focusNext`). `priorUnknown()`: high school years
+  the full High School Plan; ← / → buttons beside the title (`#focusPrev`/`#focusNext`). `priorUnknown()`: high school years
   before the first one with courses count as taken. In the full view such a plan first asks for those years'
   courses (`fullPlanSteps`).
 - **Course sequences** (`PATHS`, `PATH_OF`, `seqHTML`, `bestPath`, `nextPathSteps`): built from the pathways in

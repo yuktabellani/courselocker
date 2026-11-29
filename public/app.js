@@ -49,7 +49,7 @@ function upgrade(s) {
   if (s && s.years) {
     ALL_Y.forEach((y) => (s.years[y] ||= [])); s.interests ||= [];
     // plans from before the welcome page: skip it if they already have a name or courses
-    if (s.focus !== "all" && !ALL_Y.includes(s.focus)) s.focus = "all"; // "all" = 4-year plan, or one year / summer
+    if (s.focus !== "all" && !ALL_Y.includes(s.focus)) s.focus = "all"; // "all" = the whole High School Plan, or one year / summer
     if (typeof s.onboarded !== "boolean") s.onboarded = !!s.name || ALL_Y.some((y) => s.years[y].length);
     s.pid ||= uid();
     if (Array.isArray(s.others)) s.others = s.others.filter((o) => o && o.years).map(upgrade); else delete s.others;
@@ -409,7 +409,7 @@ function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
   const one = state.focus !== "all", f = state.focus;
   $("#plan").classList.toggle("one", one);
-  $("#planTitle").textContent = !one ? "Your 4-year plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
+  $("#planTitle").textContent = !one ? "Your High School Plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
@@ -499,7 +499,7 @@ const inPlan = (id) => R.P.some((p) => p.c.id === id);
 // Planning one year with nothing entered before it: assume the usual earlier courses are done.
 // High school years before the first one the student has filled in are unknown (already taken, just not entered):
 // prerequisites from them count as done. With no high school courses yet, that holds in one-year mode or once the
-// student is past 9th grade, but not for a new 9th grader planning all four years.
+// student is past 9th grade, but not for a new 9th grader planning the whole High School Plan.
 function priorUnknown(y, P = R.P) {
   if (y <= 9) return false;
   const firstHS = Math.min(...P.filter((q) => q.y >= 9).map((q) => q.y));
@@ -647,7 +647,7 @@ function renderCoach() {
         if (skipped) btns.push(`<button class="sm" data-creset>Show skipped steps</button>`);
         if (nx && !allMet) btns.push(`<button class="primary sm" data-cgo="${nx}">Next: plan ${esc(GRADE_NAME[nx])} →</button>`);
         if (Number.isInteger(f) && f < 12 && !allMet) btns.push(`<button class="sm" data-cgo="${f + 0.5}">☀️ Plan the ${esc(GRADE_NAME[f + 0.5].toLowerCase())} (optional)</button>`);
-        btns.push(`<button class="${nx && !allMet ? "" : "primary "}sm" data-cgo="all">${allMet ? "🎉 See your full 4-year plan" : nx ? "See the 4-year plan" : "See your full 4-year plan →"}</button>`);
+        btns.push(`<button class="${nx && !allMet ? "" : "primary "}sm" data-cgo="all">${allMet ? "🎉 See your High School Plan" : nx ? "See the High School Plan" : "See your High School Plan →"}</button>`);
         return `${allMet ? `<div class="cw"><b>Your plan meets every graduation requirement.</b></div>` : ""}<div class="cfoot">${btns.join("")}</div>`;
       })()}</div>`;
     return;
@@ -1386,7 +1386,7 @@ function init() {
     if (t.dataset.creset !== undefined) { state.coachSkip = []; render(); }
     if (t.dataset.cgo) { state.focus = t.dataset.cgo === "all" ? "all" : +t.dataset.cgo; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   };
-  $("#focusSel").innerHTML = `<option value="all">All years (4-year plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
+  $("#focusSel").innerHTML = `<option value="all">All years (High School Plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
   ["#focusPrev", "#focusNext"].forEach((id) => ($(id).onclick = (e) => { state.focus = +e.currentTarget.dataset.go; render(); }));
   $("#focusSel").onchange = (e) => { state.focus = e.target.value === "all" ? "all" : +e.target.value; render(); };
   // grid + summer: add / remove
@@ -1484,7 +1484,7 @@ function init() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${(state.name || "my").replace(/\W+/g, "-")}-4-year-plan.json`;
+    a.download = `${(state.name || "my").replace(/\W+/g, "-")}-high-school-plan.json`;
     a.click();
   };
   $("#btnImport").onclick = () => $("#fileIn").click();
