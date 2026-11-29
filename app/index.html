@@ -296,13 +296,24 @@
   .psearch input{flex:1;min-width:0;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:10px;font-size:14px;
     background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa1ad' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center}
   .psearch input:focus{outline:2px solid #a7dcd4;border-color:var(--brand)}
-  .psearch select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px}
-  .psubj{display:flex;flex-wrap:wrap;gap:6px}
-  .psubj button{border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;background:#fff;color:#374151;white-space:nowrap}
-  .psubj button:hover{border-color:#b3cdc7}
-  .psubj button.on{background:var(--ink);border-color:var(--ink);color:#fff}
-  .popts{display:flex;gap:16px;flex-wrap:wrap}
-  .popts label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+  /* filters: one pill style for every filter */
+  .fgroups{display:flex;flex-direction:column;gap:8px}
+  .frow{display:flex;align-items:center;gap:10px;min-width:0}
+  .flbl{flex:none;width:58px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .fchips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+  .fchip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12.5px;line-height:1.25;background:#fff;color:#374151;white-space:nowrap}
+  .fchip:hover{border-color:#b3cdc7;background:#f7fbfa}
+  .fchip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .fchip.on:hover{background:#0b5f59}
+  .fchip small{opacity:.7;font-weight:400;margin-left:2px}
+  .fmeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);min-height:18px}
+  .fmeta .link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;font-size:12.5px;cursor:pointer}
+  .fmeta .link[hidden]{display:none}
+  @media (max-width:640px){
+    .frow{flex-direction:column;align-items:stretch;gap:4px}
+    .fchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-right:-16px;padding-right:16px}
+    .fchips::-webkit-scrollbar{display:none}
+  }
   .psum{font-size:12px;color:#8a5a00;background:#fff8e6;border-radius:8px;padding:6px 10px}
   .psum[hidden]{display:none}
   .mempty{padding:28px 20px;text-align:center;color:var(--muted)}
@@ -437,7 +448,7 @@
   .impmiss{margin-top:8px;font-size:12.5px}
   .impmiss ul{margin:4px 0 0;padding-left:20px;color:var(--muted)}
   .wfoot{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:8px}
-  #pickSunRow[hidden],#wCancel[hidden],#btnAddKid[hidden],#btnRmKid[hidden],.kidsel[hidden]{display:none}
+  #wCancel[hidden],#btnAddKid[hidden],#btnRmKid[hidden],.kidsel[hidden]{display:none}
   .wfoot button{font-size:15px;padding:9px 20px}
   .wfoot .primary{padding:12px 26px;font-size:16px;border-radius:12px}
   @media (max-width:560px){.wcard{padding:24px 16px 20px}.wset{padding:12px 14px 4px}.wcard h2{font-size:26px}}
@@ -528,18 +539,16 @@
     <div class="pwhen" id="pickWhen" role="tablist" aria-label="School year or summer"></div>
     <div class="psearch">
       <input type="search" id="pickSearch" placeholder="Search by name or topic: robotics, Spanish, AP…" aria-label="Search courses">
-      <select id="pickLv" aria-label="Level">
-        <option value="">Any level</option><option value="REG">On-level</option><option value="ADV">Advanced / GT</option>
-        <option value="AP">AP</option><option value="DC">Dual Credit</option><option value="IB">IB</option>
-      </select>
     </div>
-    <div class="psubj" id="pickSubj" role="radiogroup" aria-label="Subject"></div>
-    <input type="hidden" id="pickCounts">
-    <div class="popts">
-      <label><input type="checkbox" id="pickNeeded"> Only what I still need</label>
-      <label id="pickSunRow" title="Only courses FISD summer school offers (original credit)"><input type="checkbox" id="pickSun"> ☀️ Summer school courses only</label>
-      <label><input type="checkbox" id="pickAll"> <span id="pickAllTxt">Show courses I can't take yet</span></label>
+    <!-- every filter is a pill: Subject and Level pick one, Show turns options on and off -->
+    <div class="fgroups">
+      <div class="frow"><span class="flbl" id="fSubjL">Subject</span><div class="fchips" id="pickSubj" role="radiogroup" aria-labelledby="fSubjL"></div></div>
+      <div class="frow"><span class="flbl" id="fLvL">Level</span><div class="fchips" id="pickLvChips" role="radiogroup" aria-labelledby="fLvL"></div></div>
+      <div class="frow"><span class="flbl" id="fShowL">Show</span><div class="fchips" id="pickShow" role="group" aria-labelledby="fShowL"></div></div>
     </div>
+    <div class="fmeta"><span id="pickCount" aria-live="polite"></span><button type="button" class="link" id="pickClear" hidden>Clear filters</button></div>
+    <input type="hidden" id="pickLv"><input type="hidden" id="pickCounts">
+    <input type="checkbox" id="pickNeeded" hidden><input type="checkbox" id="pickSun" hidden><input type="checkbox" id="pickAll" hidden>
     <div class="psum" id="pickSummerRow" hidden>☀️ FISD summer school is online: up to 1 credit a summer. Every course needs counselor approval and counts in GPA.</div>
   </div>
   <div class="mlist" id="pickList"></div>
@@ -688,6 +697,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=62"></script>
+<script src="app.js?v=63"></script>
 </body>
 </html>

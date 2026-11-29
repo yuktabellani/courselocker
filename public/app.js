@@ -973,11 +973,13 @@ function renderPicker() {
   // one switch for courses they can't take yet: wrong grade (or not offered that summer) and missing prerequisites
   const onlyNeed = $("#pickNeeded").checked, showAll = $("#pickAll").checked;
   // a summer already lists summer school courses, so the summer-only filter is for the school year
-  $("#pickSunRow").hidden = isSummer(pickYear);
   const sunOnly = !isSummer(pickYear) && $("#pickSun").checked;
   const SUBJ = [["", "All"], ["eng", "English"], ["math", "Math"], ["sci", "Science"], ["ss", "Social Studies"], ["wl", "World Language"],
     ["fa", "Fine Arts"], ["pe", "PE"], ["tech", "Technology"], ["speech", "Speech"], ["health", "Health"], ["elective", "Electives"]];
-  $("#pickSubj").innerHTML = SUBJ.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === cnt}" class="${k === cnt ? "on" : ""}" data-subj="${k}">${l}</button>`).join("");
+  const LEVELS = [["", "Any"], ["REG", "On-level"], ["ADV", "Advanced / GT"], ["AP", "AP"], ["DC", "Dual Credit"], ["IB", "IB"]];
+  const pill = (on, attrs, label) => `<button type="button" class="fchip ${on ? "on" : ""}" ${attrs}>${label}</button>`;
+  $("#pickSubj").innerHTML = SUBJ.map(([k, l]) => pill(k === cnt, `role="radio" aria-checked="${k === cnt}" data-subj="${k}"`, l)).join("");
+  $("#pickLvChips").innerHTML = LEVELS.map(([k, l]) => pill(k === lv, `role="radio" aria-checked="${k === lv}" data-lv="${k}"`, l)).join("");
   // prerequisites must be planned in an earlier year (summer school also requires its own, e.g. Biology for Medical Terminology)
   const hasPre = (c) => preOk(c, pickYear) && (!isSummer(pickYear) || (SUMMER_PRE[c.id] || []).every((t) => priorUnknown(pickYear) || R.P.some((q) => q.y < pickYear && q.c.tags.includes(t))));
   const can = (c) => eligible(c, pickYear) && hasPre(c);
@@ -997,9 +999,11 @@ function renderPicker() {
   });
   const baseIds = new Set(base.map((c) => c.id));
   const cant = base.filter((c) => !can(c)).length;
-  $("#pickAllTxt").textContent = `${isSummer(pickYear) ? "Show courses not offered in FISD summer school" : "Show courses I can't take yet"}${cant ? ` (${cant})` : ""}`;
-  $("#pickAllTxt").parentElement.title = isSummer(pickYear) ? "Courses FISD summer school doesn't offer for this grade, or whose prerequisites aren't in your plan"
-    : "Courses for other grades, or whose prerequisites aren't in an earlier year of your plan";
+  const tog = (id, label, title) => pill($(id).checked, `aria-pressed="${$(id).checked}" data-tog="${id}" title="${esc(title)}"`, ($(id).checked ? "✓ " : "") + label);
+  $("#pickShow").innerHTML = tog("#pickNeeded", "Still needed", "Only courses that count toward a requirement you haven't met") +
+    (isSummer(pickYear) ? "" : tog("#pickSun", "☀️ Summer school", "Only courses FISD summer school offers")) +
+    tog("#pickAll", `${isSummer(pickYear) ? "Not in summer school" : "Can't take yet"}${cant ? ` <small>${cant}</small>` : ""}`,
+      isSummer(pickYear) ? "Also list courses FISD summer school doesn't offer (they need counselor approval)" : "Also list courses for other grades, or whose prerequisites aren't in an earlier year");
   FOR_YOU = interestIds();
 
   const row = (c, inPath) => {
@@ -1057,6 +1061,9 @@ function renderPicker() {
   $("#pickList").innerHTML = pathHTML || rest ? pathHTML + (pathHTML && rest ? `<h4 class="others">All other courses</h4>` : "") + rest
     : `<div class="mempty">No courses match these filters.<br><button type="button" class="sm" data-pclear>Clear filters</button>
     <div class="hint" style="margin-top:8px">Or add your own course below.</div></div>`;
+  const n = new Set([...$("#pickList").querySelectorAll(".opt")].map((o) => o.dataset.id)).size;
+  $("#pickCount").textContent = `${plural(n, "course")}${q || lv || cnt || onlyNeed || sunOnly || showAll ? " match" + (n === 1 ? "es" : "") : ""}`;
+  $("#pickClear").hidden = !(q || lv || cnt || onlyNeed || sunOnly || showAll);
 }
 
 // ---------- welcome (onboarding) page ----------
@@ -1429,13 +1436,18 @@ function init() {
     // added: back to the plan (the toast says where it went and offers Undo); no room: stay so they can pick another
     add({});
   };
-  ["#pickSearch", "#pickLv", "#pickNeeded", "#pickAll", "#pickSun"].forEach((s) => ($(s).oninput = renderPicker));
+  $("#pickSearch").oninput = renderPicker;
   $("#pickSubj").onclick = (e) => { const b = e.target.closest("[data-subj]"); if (b) { $("#pickCounts").value = b.dataset.subj; renderPicker(); } };
+  $("#pickLvChips").onclick = (e) => { const b = e.target.closest("[data-lv]"); if (b) { $("#pickLv").value = b.dataset.lv; renderPicker(); } };
+  $("#pickShow").onclick = (e) => { const b = e.target.closest("[data-tog]"); if (b) { $(b.dataset.tog).checked = !$(b.dataset.tog).checked; renderPicker(); } };
+  const clearFilters = () => { $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = "";
+    ["#pickNeeded", "#pickSun", "#pickAll"].forEach((id) => ($(id).checked = false)); renderPicker(); };
+  $("#pickClear").onclick = clearFilters;
   $("#pickList").addEventListener("click", (e) => {
     const pp = e.target.closest("[data-ppaths]");
     if (pp) { state.hidePaths = pp.dataset.ppaths === "hide"; save(); return renderPicker(); }
     if (!e.target.closest("[data-pclear]")) return;
-    $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = ""; $("#pickNeeded").checked = false; $("#pickSun").checked = false; renderPicker();
+    clearFilters();
   });
   $("#pickWhen").onclick = (e) => { const b = e.target.closest("[data-when]"); if (b) { setPickYear(+b.dataset.when); renderPicker(); } };
   $("#pickClose").onclick = () => $("#picker").close();
