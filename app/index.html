@@ -101,8 +101,6 @@
   .sec-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 2px 0}
   .sec-h h2{font-size:22px;margin:0;color:var(--ink);letter-spacing:-.02em}
   .sec-h .sec-tip{font-size:12.5px;color:var(--muted)}
-  .gpakey{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:help}
-  @media (max-width:700px){.gpakey{margin-left:0;white-space:normal;flex-wrap:wrap}}
 
   /* ---------- year cards ---------- */
   .plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:stretch}
@@ -535,8 +533,7 @@
 <main>
   <div class="layout">
     <section class="mainplan" aria-labelledby="planTitle">
-      <div class="sec-h"><h2 id="planTitle">Your High School Plan</h2><button id="focusPrev" class="sm focusnav" hidden></button><select id="focusSel" class="focussel" aria-label="Which years to show"></select><button id="focusNext" class="sm focusnav" hidden></button><span class="sec-tip" id="planTip">Drag a course to move it to another year.</span>
-        <span class="gpakey" title="FISD weighted GPA scale">GPA weight: <span class="gpa g50">5.0</span> On-level <span class="gpa g55">5.5</span> Advanced / GT <span class="gpa g60">6.0</span> AP / IB</span></div>
+      <div class="sec-h"><h2 id="planTitle">Your High School Plan</h2><button id="focusPrev" class="sm focusnav" hidden></button><select id="focusSel" class="focussel" aria-label="Which years to show"></select><button id="focusNext" class="sm focusnav" hidden></button><span class="sec-tip" id="planTip">Drag a course to move it to another year.</span></div>
       <div class="plan" id="plan"></div>
     </section>
     <aside class="side" aria-label="Graduation progress">

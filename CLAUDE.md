@@ -111,7 +111,7 @@ keep serving the old copy.
   button is a coral avatar with the user's initial (`#avatar`). Sidebar: the "Credits planned" card (ring shows 19/26)
   above the coach, a solid teal "Next step" card with translucent quick-pick chips. Course cards show the subject they
   count toward, credits when not 1, and a GPA badge on every catalog course (custom courses have none). The badge
-  colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). Name and graduation year are edited in the avatar menu.
+  colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). No GPA key on the page; each badge's tooltip explains its weight. Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
   (`openPicker`, `renderPicker`). Filters are four rows of pills (`.frow`/`.fchip`), each picking one: When (`#pickWhen`:
   School year / Summer, via `setPickYear`; it is also where the course goes; hidden for 12th), Subject (`#pickSubj` →
