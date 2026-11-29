@@ -42,7 +42,7 @@
   .hbreak{display:none}
   .menu .pop{max-width:calc(100vw - 24px);max-height:calc(100vh - 90px);overflow:auto}
   .ideas{justify-content:center}
-  /* phones: brand + avatar on top, then whose plan, then Ask AI and Course ideas side by side */
+  /* phones: brand + avatar on top, then whose plan, then Ask AI and Guide side by side */
   @media (max-width:700px){
     header{padding:10px 14px;gap:8px}
     header h1{order:0;flex:1}
@@ -53,7 +53,7 @@
     header .hb2{order:3}
     header .kidsel{order:2}
     header .hsub{order:3;flex:1}
-    header > #btnChat,header > #btnRecs{order:4;flex:1 1 0;padding:9px 10px}
+    header > #btnChat,header > #btnGuide{order:4;flex:1 1 0;padding:9px 10px}
   }
   .menu > summary.avatar{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--coral);color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(249,115,98,.35)}
   .menu[open] > summary.avatar,.menu > summary.avatar:hover{background:#ef5f4d}
@@ -140,8 +140,29 @@
   .coach.done .cx{color:var(--faint)}.coach.done .cx:hover{color:var(--ink)}
   .coach .ch{align-items:flex-start}
   .coach .ch span{margin-left:auto}
-  .coach-show{border:1px dashed #b9d6d1;background:transparent;color:var(--brand);font-size:12.5px;font-weight:600;padding:6px 14px;border-radius:999px}
-  .coach-show:hover{background:var(--brand2)}
+  /* Guide sidecar: slides in from the right (up from the bottom on phones); no overlay, the plan stays usable */
+  #btnGuide .gcount{background:#fff;color:var(--brand);border-radius:999px;font-size:11px;min-width:19px;padding:0 6px;text-align:center;line-height:17px}
+  #btnGuide .gcount[hidden]{display:none}
+  #btnGuide[aria-expanded="true"]{box-shadow:0 0 0 3px #bfe6df}
+  .guide{position:fixed;top:72px;right:16px;max-height:calc(100vh - 88px);z-index:41;width:min(420px,calc(100vw - 24px));background:#fff;border:1px solid var(--line);
+    border-radius:18px;box-shadow:0 24px 60px rgba(15,60,56,.22);display:flex;flex-direction:column;overflow:hidden;
+    transform:translateX(calc(100% + 40px));opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s ease,visibility 0s linear .35s}
+  .guide.open{transform:none;opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+  .gtop{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 14px;border-bottom:1px solid var(--line)}
+  .gtabs{display:flex;gap:4px;background:#eef5f3;border-radius:999px;padding:3px;flex:1}
+  .gtabs button{flex:1;border:0;border-radius:999px;background:none;padding:7px 10px;font-weight:600;font-size:13.5px;color:var(--muted)}
+  .gtabs button[aria-selected="true"]{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .gx{border:0;background:none;font-size:22px;line-height:1;color:var(--faint);padding:2px 6px}
+  .gx:hover{color:var(--ink);background:var(--chip)}
+  .gbody{overflow:auto;padding:14px;flex:1}
+  .gbody [hidden]{display:none}
+  .guide .rgrid{grid-template-columns:1fr}
+  .guide .coach .cx{display:none}
+  @media (max-width:700px){
+    .guide{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:75vh;transform:translateY(calc(100% + 30px))}
+  }
+  @media (prefers-reduced-motion:reduce){.guide,.guide.open{transition:none}}
+  body:has(#welcome:not([hidden])) .guide{display:none}
   .coach .ct{font-weight:700;font-size:16px;line-height:1.3}
   .coach .cw{color:rgba(255,255,255,.85);font-size:12.5px;line-height:1.45}
   .coach .ccats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -165,7 +186,7 @@
   .coach.done .cfoot button.primary{background:var(--grad);color:#fff}
   .coach.done button.link{color:var(--muted)!important}
   .ycard.coach-on{border-color:#5fb8ab;box-shadow:0 0 0 3px #d7efea}
-  @media (max-width:1100px){.side{display:contents}#tiles{order:-2}#coach{order:-1}.mainplan{order:0}.side > :not(#coach):not(#tiles){order:1}}
+  @media (max-width:1100px){.side{display:contents}#tiles{order:-2}.mainplan{order:0}.side > :not(#tiles){order:1}}
   .plan.one{grid-template-columns:minmax(0,560px)}
   .ysummer.coach-on{outline:2px solid var(--brand);outline-offset:2px}
   .focusnav{align-self:center;font-size:12.5px}
@@ -381,12 +402,10 @@
   .cmean{flex-basis:100%;background:var(--brand2);border-radius:10px;padding:8px 10px;font-size:13px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .cmean[hidden]{display:none}
   .cmean button{font-size:12.5px;padding:4px 10px}
-  /* recommendations dialog */
-  #recsDlg{width:min(1100px,96vw)}
-  .rbody{overflow:auto;max-height:calc(90vh - 120px);padding:12px 16px 16px}
+  /* Ideas tab (course ideas by interest) */
   .ints{display:flex;flex-wrap:wrap;gap:6px}
   .int{border-radius:999px;padding:5px 12px;font-size:13px}
-  .int.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .int.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
   .goalnudge{background:#fff6dc;border:1px solid #f5dd9b;border-radius:8px;padding:7px 10px;margin:10px 0 0;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:12px}
   .rcard{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f7fbfa}
@@ -475,7 +494,7 @@
   @media (max-width:560px){.wcard{padding:24px 16px 20px}.wset{padding:12px 14px 4px}.wcard h2{font-size:26px}}
 
   @media print{
-    #welcome{display:none!important}
+    #welcome,.guide{display:none!important}
     @page{size:landscape;margin:10mm}
     header .spacer ~ *,.sadd,.card .x,.card .ed,.noprint{display:none!important}
     header{position:static;border-bottom:2px solid #000}
@@ -496,7 +515,7 @@
   <span class="hsub" id="hdrSub"></span>
   <div class="spacer"></div>
   <button id="btnChat" class="chatbtn ideas" title="Ask the AI planning assistant"><svg class="ico ai" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 7h10.5A2.5 2.5 0 0 1 17 9.5v6a2.5 2.5 0 0 1-2.5 2.5H9.6l-3.9 3.1a.5.5 0 0 1-.8-.4V18H4a2.5 2.5 0 0 1-2.5-2.5v-6A2.5 2.5 0 0 1 4 7z"/><circle cx="6" cy="12.5" r="1.1" fill="#fff"/><circle cx="9.25" cy="12.5" r="1.1" fill="#fff"/><circle cx="12.5" cy="12.5" r="1.1" fill="#fff"/><path fill="var(--coral)" stroke="#fff" stroke-width="1.3" stroke-linejoin="round" d="M18.3.4l1.7 4.1 4.1 1.7-4.1 1.7-1.7 4.1-1.7-4.1-4.1-1.7 4.1-1.7z"/></svg>Ask AI</button>
-  <button class="primary ideas" id="btnRecs"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="currentColor"><path d="M12 2.2a6.8 6.8 0 0 0-4.1 12.2c.8.6 1.3 1.5 1.3 2.5v.4h5.6v-.4c0-1 .5-1.9 1.3-2.5A6.8 6.8 0 0 0 12 2.2z"/><rect x="9.2" y="18.3" width="5.6" height="1.7" rx=".85"/><rect x="10.2" y="20.8" width="3.6" height="1.6" rx=".8"/></svg>Course ideas</button>
+  <button class="primary ideas" id="btnGuide" aria-expanded="false" aria-controls="guide" title="Step-by-step help and course ideas"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3z"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg>Guide<span class="gcount" id="guideCount" hidden></span></button>
   <details class="menu" id="moreMenu">
     <summary class="avatar" id="avatar" title="Menu" aria-label="Menu">⋯</summary>
     <div class="pop">
@@ -513,8 +532,6 @@
           <option value="FHSP">Foundation only (25 credits, needs approval)</option>
         </select>
       </label>
-      <hr>
-      <button id="btnCoach">🧭 Hide next steps</button>
       <hr>
       <button id="btnAddKid">＋ Add a child</button>
       <button id="btnReset" style="color:var(--bad)">↺ Start over</button>
@@ -538,7 +555,6 @@
     </section>
     <aside class="side" aria-label="Graduation progress">
       <div class="tiles" id="tiles"></div>
-      <div id="coach" aria-live="polite"></div>
       <div class="tracker" id="tracker"></div>
       <div id="lower"></div>
     </aside>
@@ -555,6 +571,21 @@
   </aside>
 </main>
 <p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
+
+<!-- Guide (sidecar): opened from the Guide button; no overlay, so the plan stays usable. Tabs: Next step (coach), Ideas (interests) -->
+<section id="guide" class="guide" aria-label="Guide" inert>
+  <div class="gtop">
+    <div class="gtabs" role="tablist" aria-label="Guide">
+      <button type="button" role="tab" id="gTabNext" data-gtab="next" aria-controls="coach">Next step</button>
+      <button type="button" role="tab" id="gTabIdeas" data-gtab="ideas" aria-controls="recs">Ideas</button>
+    </div>
+    <button type="button" class="gx" id="guideClose" title="Tuck the guide away" aria-label="Close the guide">×</button>
+  </div>
+  <div class="gbody">
+    <div id="coach" role="tabpanel" aria-labelledby="gTabNext" aria-live="polite"></div>
+    <div id="recs" role="tabpanel" aria-labelledby="gTabIdeas" hidden></div>
+  </div>
+</section>
 
 <dialog id="picker">
   <div class="mhead">
@@ -617,13 +648,6 @@
     </div>
     <div class="efoot"><button type="button" class="link" id="aOff" hidden>Remove approval</button><span style="flex:1"></span><button type="button" id="aCancel">Cancel</button><button class="primary" type="submit" id="aOk">✓ My counselor approved it</button></div>
   </form>
-</dialog>
-
-<dialog id="recsDlg">
-  <div class="mhead">
-    <div class="row"><h3 class="ideas-h"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 2.2a6.8 6.8 0 0 0-4.1 12.2c.8.6 1.3 1.5 1.3 2.5v.4h5.6v-.4c0-1 .5-1.9 1.3-2.5A6.8 6.8 0 0 0 12 2.2z"/><rect x="9.2" y="18.3" width="5.6" height="1.7" rx=".85"/><rect x="10.2" y="20.8" width="3.6" height="1.6" rx=".8"/></svg>Course ideas based on your interests</h3><button id="recsClose">Done</button></div>
-  </div>
-  <div class="rbody" id="recs"></div>
 </dialog>
 
 <section id="welcome" hidden aria-labelledby="wTitle">
@@ -720,6 +744,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=67"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>

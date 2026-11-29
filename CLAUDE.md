@@ -57,7 +57,7 @@ keep serving the old copy.
   (a new plan, or after Start over). Titled sections: About you (`#wYou`, the user's first name, and who the plan is for),
   the student (grade; a parent lists children; mode `"child"` asks the child's name), Your plan (district, the full High School Plan or one
   year), interests (chips, no descriptions) and courses already taken. For a parent the user's name is saved as `parent`. Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
-  `endorse` (from the first interest), then opens Course ideas. `upgrade()` marks older saved plans
+  `endorse` (from the first interest), then opens the Guide on its Ideas tab. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
 - **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.
   PDFs via `public/vendor/pdfjs`; screenshots and scanned PDFs via `POST /api/read-courses`
@@ -76,14 +76,17 @@ keep serving the old copy.
   columns, the main area), `summerSlot()` (the summer after each grade, at the bottom of that grade's column; none after 12th) and `renderLower`; tiles, tracker
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
   (`R.E`) but not shown; there is no quick-search bar (adding is per year via the picker).
-- **Coach** (`coachSteps`/`renderCoach`, `#coach` at the top of the sidebar; above the plan on narrow screens):
+- **Guide** (`#guide`, `setGuide(open, tab)`, `state.guideOpen` / `state.guideTab`): a sidecar opened from the header's
+  Guide button (`#btnGuide`, with a count of steps left). It slides in from the right (a bottom sheet on phones), has no overlay
+  so the plan stays usable, and closes with × or Esc. Tabs: **Next step** (the coach, below) and **Ideas** (`renderRecs` → `#recs`,
+  course pathways by interest; it replaced the old Course ideas dialog).
+- **Coach** (`coachSteps`/`renderCoach` → `renderCoachCard`, `#coach` in the Guide's Next step tab):
   shows one next step at a time, grade by grade: missing required courses (`CORE_GRADE`), then a core class
   (English, Math, Science, Social Studies) each year until that requirement is met, then an "other periods" card
   listing still-required subjects and other uses (interests, AP, electives, Late Arrival) with quick picks
   (required subjects first). Requirements still short once every year is full get their own steps (`BUCKET_GRADE`). Suggestions favor the student's interests; the target year's column
-  is outlined. Skipped steps are kept in `state.coachSkip`. The × on the card hides the coach to plan on one's own
-  (`state.hideCoach`, `renderCoach` → `renderCoachCard`); a "Show next steps" link and the avatar menu (`#btnCoach`) bring it back.
-  On phones the header is three rows (brand + avatar, whose plan, Ask AI + Course ideas) via `.hbreak` line breaks.
+  is outlined only while the Next step tab is open. Skipped steps are kept in `state.coachSkip`.
+  On phones the header is three rows (brand + avatar, whose plan, Ask AI + Guide) via `.hbreak` line breaks.
 - **Focus** (`state.focus`): `"all"` (the whole "High School Plan"; never call it a 4-year plan, since it starts in middle school) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
@@ -109,7 +112,7 @@ keep serving the old copy.
 - **Look**: matches the landing page's phone mock-up (`lib/landing.js`). "Ocean" palette, teal with a coral accent
   (`--brand`, `--brand2`, `--grad`, `--coral`, `--coral2` in `:root`). Header: 🎓 + teal "CourseLocker", and the ⋯ menu's
   button is a coral avatar with the user's initial (`#avatar`). Sidebar: the "Credits planned" card (ring shows 19/26)
-  above the coach, a solid teal "Next step" card with translucent quick-pick chips. Course cards show the subject they
+  then the requirements; the Guide's Next step tab shows a solid teal card with translucent quick-pick chips. Course cards show the subject they
   count toward, credits when not 1, and a GPA badge on every catalog course (custom courses have none). The badge
   colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). No GPA key on the page; each badge's tooltip explains its weight. Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
@@ -118,7 +121,7 @@ keep serving the old copy.
   hidden `#pickCounts`), Level (`#pickLvChips` → hidden `#pickLv`) and Show (`#pickShow` → hidden `#pickMode`: "" Available,
   "need" Needed to graduate, "all" All courses incl. ones they can't take yet, listed last). `#pickCount` and `#pickClear`
   sit under them; on phones each row scrolls sideways. Also the recommendations
-  dialog (`renderRecs`). All adds go
+  Guide's Ideas tab (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 - **Summer outside FISD summer school**: a course FISD summer school doesn't offer (`needsSummerOk`) can still go in a
   summer (picker: When Summer + Show All courses; or dragged). `askSummerOk` opens the approval box first:
@@ -146,7 +149,7 @@ keep serving the old copy.
   no GPA is calculated (which courses are excluded from GPA isn't known).
 - Class load: 8 periods in 9th–10th; at least 6 credits in 11th–12th. FISD's day has 8 periods, so
   9th–12th are capped at 8 (credits = periods): `fits()` / `MAX_PERIODS` in app.js blocks every add path
-  (picker, Course ideas, import). Middle school and summer aren't capped.
+  (picker, Guide, import). Middle school and summer aren't capped.
 - CS I, CS I Adv, CS III Adv, AP CSP and AP CSA can count for up to 2 World Language credits.
 - GT: GT Humanities I = English I Advanced (9th); GT Humanities II = AP World History (10th);
   GT American Studies = AP Lang + AP US History (11th, 2 credits); GT AP Government (12th).

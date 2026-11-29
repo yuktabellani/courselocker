@@ -49,6 +49,7 @@ function upgrade(s) {
   if (s && s.years) {
     ALL_Y.forEach((y) => (s.years[y] ||= [])); s.interests ||= [];
     // plans from before the welcome page: skip it if they already have a name or courses
+    delete s.hideCoach; // replaced by the Guide button (state.guideOpen)
     if (s.focus !== "all" && !ALL_Y.includes(s.focus)) s.focus = "all"; // "all" = the whole High School Plan, or one year / summer
     if (typeof s.onboarded !== "boolean") s.onboarded = !!s.name || ALL_Y.some((y) => s.years[y].length);
     s.pid ||= uid();
@@ -320,7 +321,6 @@ function render() {
   renderLower();
   renderCoach();
   if (!$("#chat").hidden && !chatBusy) renderChat();
-  if ($("#recsDlg").open) renderRecs();
   save();
 }
 
@@ -625,13 +625,30 @@ function fullPlanSteps() {
     ...coachSteps().filter((st) => !past.includes(st.y)),
   ];
 }
-// The student can hide the coach to plan on their own (state.hideCoach); a link and the avatar menu bring it back.
+// The Guide is a sidecar opened from the Guide button (state.guideOpen). Two tabs (state.guideTab): "next" = the coach,
+// one step at a time; "ideas" = course ideas by interest. No overlay, so the plan stays usable while it's open; the year
+// the coach points at is outlined only while the Next step tab shows.
+let coachLeft = 0;
 function renderCoach() {
-  document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
-  $("#btnCoach").textContent = state.hideCoach ? "🧭 Show next steps" : "🧭 Hide next steps";
-  if (state.hideCoach) { $("#coach").innerHTML = `<button type="button" class="coach-show" data-cshow>Show next steps</button>`; return; }
   renderCoachCard();
-  $("#coach .ch")?.insertAdjacentHTML("beforeend", `<button type="button" class="cx" data-chide title="Hide next steps (plan on your own)" aria-label="Hide next steps">×</button>`);
+  const open = !!state.guideOpen, tab = state.guideTab === "ideas" ? "ideas" : "next";
+  if (open && tab === "ideas") renderRecs();
+  $("#guide").classList.toggle("open", open);
+  $("#guide").inert = !open;
+  $("#coach").hidden = tab !== "next"; $("#recs").hidden = tab !== "ideas";
+  $("#gTabNext").setAttribute("aria-selected", tab === "next"); $("#gTabIdeas").setAttribute("aria-selected", tab === "ideas");
+  $("#btnGuide").setAttribute("aria-expanded", open);
+  $("#guideCount").hidden = !coachLeft;
+  $("#guideCount").textContent = coachLeft;
+  $("#btnGuide").title = coachLeft ? `Step-by-step help and course ideas (${plural(coachLeft, "step")} left)` : "Step-by-step help and course ideas";
+  if (!open || tab !== "next") document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
+}
+/** Open (optionally on a tab) or tuck away the Guide. */
+function setGuide(open, tab) {
+  if (open) state.guideOpen = true; else delete state.guideOpen;
+  if (tab) state.guideTab = tab;
+  render();
+  if (!open) $("#btnGuide").focus({ preventScroll: true });
 }
 function renderCoachCard() {
   const mine = interestIds();
@@ -639,6 +656,7 @@ function renderCoachCard() {
   const f = state.focus;
   const all = f === "all" ? fullPlanSteps() : f === 8 || isSummer(f) ? optionalSteps(f) : coachSteps().filter((s) => s.y === f), steps = all.filter((s) => !skip.has(s.key)), s = steps[0];
   const skipped = all.length - steps.length;
+  coachLeft = steps.length;
   document.querySelectorAll(".coach-on").forEach((el) => el.classList.remove("coach-on"));
   if (!s && f !== "all") {
     $("#coach").innerHTML = `<div class="coach done">
@@ -1071,7 +1089,7 @@ function renderPicker() {
 
 // ---------- welcome (onboarding) page ----------
 // Shown on a fresh plan: name, graduation year and interests. It fills the same state the header
-// and the Course ideas dialog use, then opens Course ideas for the chosen interests.
+// and the Guide's Ideas tab use, then opens the Guide on Ideas for the chosen interests.
 let wPicked = new Set(); // interest keys; "unsure" = Not sure yet
 
 function renderWelcomeInts() {
@@ -1239,9 +1257,9 @@ function setupWelcome() {
     const kid = isParent();
     const hi = kid ? `<b>${esc(name)}</b>'s plan is ready.${state.others?.length ? " Switch children with the menu at the top." : ""}` : `Welcome, ${esc(name)}!`;
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
-    if (state.focus !== "all") return toast(`${hi}${took} Follow the Next step card to plan ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
-    if (ints.length) { renderRecs(); $("#recsDlg").showModal(); }
-    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Click Course ideas anytime to explore by interest."}`);
+    if (state.focus !== "all") return toast(`${hi}${took} Open Guide for step-by-step help with ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
+    if (ints.length) setGuide(true, "ideas"); // course ideas for their interests, beside the plan
+    if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Open Guide → Ideas anytime to explore by interest."}`);
   };
   $("#impReview").addEventListener("change", () => ($("#wImpErr").hidden = true));
   setupImport();
@@ -1392,16 +1410,12 @@ function init() {
     if (t.dataset.cmore) { const [y, b, lv, q] = t.dataset.cmore.split(":"); openPicker(+y, b, { lv, q }); }
     if (t.dataset.cskip) { state.coachSkip = [...(state.coachSkip || []), t.dataset.cskip]; render(); }
     if (t.dataset.creset !== undefined) { state.coachSkip = []; render(); }
-    if (t.dataset.chide !== undefined) setCoach(false);
-    if (t.dataset.cshow !== undefined) setCoach(true);
     if (t.dataset.cgo) { state.focus = t.dataset.cgo === "all" ? "all" : +t.dataset.cgo; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   };
-  function setCoach(on) {
-    if (on) delete state.hideCoach; else state.hideCoach = true;
-    render();
-    if (!on) toast("Next steps hidden. Turn them back on anytime from your menu.", () => setCoach(true));
-  }
-  $("#btnCoach").onclick = () => setCoach(!!state.hideCoach);
+  $("#btnGuide").onclick = () => setGuide(!state.guideOpen);
+  $("#guideClose").onclick = () => setGuide(false);
+  $(".gtabs").onclick = (e) => { const b = e.target.closest("[data-gtab]"); if (b) setGuide(true, b.dataset.gtab); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && state.guideOpen && !document.querySelector("dialog[open]")) setGuide(false); });
   $("#focusSel").innerHTML = `<option value="all">All years (High School Plan)</option>` + ALL_Y.map((y) => `<option value="${y}">${GRADE_NAME[y]}</option>`).join("");
   ["#focusPrev", "#focusNext"].forEach((id) => ($(id).onclick = (e) => { state.focus = +e.currentTarget.dataset.go; render(); }));
   $("#focusSel").onchange = (e) => { state.focus = e.target.value === "all" ? "all" : +e.target.value; render(); };
@@ -1417,9 +1431,6 @@ function init() {
   setupAppr();
 
   // recommendations dialog
-  $("#btnRecs").onclick = () => { renderRecs(); $("#recsDlg").showModal(); };
-  $("#recsClose").onclick = () => $("#recsDlg").close();
-  $("#recsDlg").onclick = (e) => { if (e.target.id === "recsDlg") $("#recsDlg").close(); };
   $("#recs").onclick = (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.int) { const k = t.dataset.int; state.interests = state.interests.includes(k) ? state.interests.filter((x) => x !== k) : [...state.interests, k]; }

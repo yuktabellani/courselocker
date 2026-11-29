@@ -51,7 +51,7 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 - **For a student or a parent:** the welcome page asks who the plan is for. A parent can add several
   children; each child gets their own plan, and a menu in the header switches between them.
 - **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
-  in the header and opens Course ideas for those interests.
+  in the header and opens the Guide on its Ideas tab for those interests.
 - **Import courses already taken**, on the welcome page: upload a course history or transcript
   from the school's website (PDF, CSV, text or a screenshot), or paste its text. Course names are
   matched to the catalog, the grade comes from the school year, and the student checks each match
@@ -68,7 +68,8 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   requirement, and things to check.
 - **Ask AI**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
   add the courses it suggests (runs through publik).
-- **Course ideas**: recommended course pathways based on the student's interests.
+- **Guide**: a side panel (from the Guide button) with two tabs: **Next step**, one suggestion at a time for what
+  the plan still needs, and **Ideas**, course pathways for the student's interests. It doesn't block the plan.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
   at least 6 credits in 11th–12th).
 - Computer Science courses can count for World Language (up to 2 credits, per the guide).
