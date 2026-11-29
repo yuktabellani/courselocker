@@ -111,15 +111,15 @@ keep serving the old copy.
   count toward, credits when not 1, and a GPA badge on every catalog course (custom courses have none). The badge
   colour grows with rigour: 5.0 grey, 5.5 light teal, 6.0 solid deep teal (never red/coral, which reads as an error). Name and graduation year are edited in the avatar menu.
 - **Adding courses**: the per-year picker dialog
-  (`openPicker`, `renderPicker`). Filters are all pills in three labeled rows (`.frow`/`.fchip`): Subject (`#pickSubj` →
-  hidden `#pickCounts`) and Level (`#pickLvChips` → hidden `#pickLv`) pick one; Show toggles hidden checkboxes `#pickNeeded`
-  (still needed), `#pickSun` (☀️ summer school only; not on a summer) and `#pickAll` (can't take yet: wrong grade/summer or
-  prerequisites not in an earlier year, listed last). `#pickCount` and `#pickClear` sit under them; on phones each row scrolls
-  sideways. `#pickWhen` switches between a grade and the summer after it via `setPickYear`. Also the recommendations
+  (`openPicker`, `renderPicker`). Filters are four rows of pills (`.frow`/`.fchip`), each picking one: When (`#pickWhen`:
+  School year / Summer, via `setPickYear`; it is also where the course goes; hidden for 12th), Subject (`#pickSubj` →
+  hidden `#pickCounts`), Level (`#pickLvChips` → hidden `#pickLv`) and Show (`#pickShow` → hidden `#pickMode`: "" Available,
+  "need" Needed to graduate, "all" All courses incl. ones they can't take yet, listed last). `#pickCount` and `#pickClear`
+  sit under them; on phones each row scrolls sideways. Also the recommendations
   dialog (`renderRecs`). All adds go
   through `addEntry()` (shows a toast with Undo) or `addCourse()`.
 - **Summer outside FISD summer school**: a course FISD summer school doesn't offer (`needsSummerOk`) can still go in a
-  summer (picker: the "Not in summer school" Show pill; or dragged). `askSummerOk` opens the approval box first:
+  summer (picker: When Summer + Show All courses; or dragged). `askSummerOk` opens the approval box first:
   approved → added with `appr`; not yet → added with its warning; cancel → not added / drag undone. While dragging, empty
   summers open into a "Drop here for summer" zone.
 - **Counselor approval** (`openAppr`/`setupAppr`, `#apprDlg`): the ⚠️ on a card, or "Counselor approved?" in Things to

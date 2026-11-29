@@ -942,9 +942,10 @@ function setPickYear(y) {
   $("#pickSummerRow").hidden = !summer;
   const sec = R.reqs.find((r) => r.k === pickBucket);
   $("#pickTitle").textContent = `Add a ${sec ? sec.label + " " : ""}course · ${GRADE_NAME[y]}`;
-  $("#pickWhen").hidden = base === 12; // no summer after 12th
+  // When: the school year or the summer after it (where the course goes); no summer after 12th
+  $("#pickWhenRow").hidden = base === 12;
   $("#pickWhen").innerHTML = base === 12 ? "" : [base, base + 0.5].map((v) =>
-    `<button type="button" role="tab" aria-selected="${v === y}" class="${v === y ? "on" : ""}" data-when="${v}">${isSummer(v) ? "☀️ " + GRADE_NAME[v] : GRADE_NAME[v] + (v === 8 ? "" : " school year")}</button>`).join("");
+    `<button type="button" class="fchip ${v === y ? "on" : ""}" role="radio" aria-checked="${v === y}" data-when="${v}" title="${esc(GRADE_NAME[v])}">${isSummer(v) ? "Summer" : v === 8 ? "Middle school" : "School year"}</button>`).join("");
 }
 function openPicker(y, bucket = "", { lv = "", q = "" } = {}) {
   pickBucket = bucket;
@@ -952,9 +953,7 @@ function openPicker(y, bucket = "", { lv = "", q = "" } = {}) {
   $("#pickSearch").value = q;
   $("#pickLv").value = lv;
   $("#pickCounts").value = bucket;
-  $("#pickNeeded").checked = false;
-  $("#pickAll").checked = false;
-  $("#pickSun").checked = false;
+  $("#pickMode").value = "";
   $("#cCounts").value = bucket === "elective" ? "" : bucket;
   renderPicker();
   $("#picker").showModal();
@@ -971,9 +970,8 @@ function renderPicker() {
   const q = $("#pickSearch").value.trim().toLowerCase();
   const lv = $("#pickLv").value, cnt = $("#pickCounts").value;
   // one switch for courses they can't take yet: wrong grade (or not offered that summer) and missing prerequisites
-  const onlyNeed = $("#pickNeeded").checked, showAll = $("#pickAll").checked;
-  // a summer already lists summer school courses, so the summer-only filter is for the school year
-  const sunOnly = !isSummer(pickYear) && $("#pickSun").checked;
+  // Show: available now (default), only what's still needed to graduate, or every course (also ones they can't take yet)
+  const mode = $("#pickMode").value, onlyNeed = mode === "need", showAll = mode === "all";
   const SUBJ = [["", "All"], ["eng", "English"], ["math", "Math"], ["sci", "Science"], ["ss", "Social Studies"], ["wl", "World Language"],
     ["fa", "Fine Arts"], ["pe", "PE"], ["tech", "Technology"], ["speech", "Speech"], ["health", "Health"], ["elective", "Electives"]];
   const LEVELS = [["", "Any"], ["REG", "On-level"], ["ADV", "Advanced / GT"], ["AP", "AP"], ["DC", "Dual Credit"], ["IB", "IB"]];
@@ -994,16 +992,13 @@ function renderPicker() {
     const hay = (c.name + " " + c.dept + " " + (c.lv ? LV_LABEL[c.lv] : "") + " " + c.paths.join(" ") + " " + (SEARCH_WORDS[c.id] || "")).toLowerCase();
     if (toks.length && !toks.every((t) => hay.includes(t))) return false;
     if (onlyNeed && !fillsNeed(c).length) return false;
-    if (sunOnly && !SUMMER_IDS.has(c.id)) return false;
     return true;
   });
   const baseIds = new Set(base.map((c) => c.id));
-  const cant = base.filter((c) => !can(c)).length;
-  const tog = (id, label, title) => pill($(id).checked, `aria-pressed="${$(id).checked}" data-tog="${id}" title="${esc(title)}"`, ($(id).checked ? "✓ " : "") + label);
-  $("#pickShow").innerHTML = tog("#pickNeeded", "Still needed", "Only courses that count toward a requirement you haven't met") +
-    (isSummer(pickYear) ? "" : tog("#pickSun", "☀️ Summer school", "Only courses FISD summer school offers")) +
-    tog("#pickAll", `${isSummer(pickYear) ? "Not in summer school" : "Can't take yet"}${cant ? ` <small>${cant}</small>` : ""}`,
-      isSummer(pickYear) ? "Also list courses FISD summer school doesn't offer (they need counselor approval)" : "Also list courses for other grades, or whose prerequisites aren't in an earlier year");
+  const SHOW = [["", "Available", isSummer(pickYear) ? "Courses FISD summer school offers for this summer" : "Courses you can take this year"],
+    ["need", "Needed to graduate", "Only courses that count toward a requirement you haven't met"],
+    ["all", "All courses", isSummer(pickYear) ? "Also courses FISD summer school doesn't offer (need counselor approval)" : "Also courses for other grades, or whose prerequisites aren't in an earlier year"]];
+  $("#pickShow").innerHTML = SHOW.map(([k, l, t]) => pill(k === mode, `role="radio" aria-checked="${k === mode}" data-mode="${k}" title="${esc(t)}"`, l)).join("");
   FOR_YOU = interestIds();
 
   const row = (c, inPath) => {
@@ -1062,8 +1057,8 @@ function renderPicker() {
     : `<div class="mempty">No courses match these filters.<br><button type="button" class="sm" data-pclear>Clear filters</button>
     <div class="hint" style="margin-top:8px">Or add your own course below.</div></div>`;
   const n = new Set([...$("#pickList").querySelectorAll(".opt")].map((o) => o.dataset.id)).size;
-  $("#pickCount").textContent = `${plural(n, "course")}${q || lv || cnt || onlyNeed || sunOnly || showAll ? " match" + (n === 1 ? "es" : "") : ""}`;
-  $("#pickClear").hidden = !(q || lv || cnt || onlyNeed || sunOnly || showAll);
+  $("#pickCount").textContent = `${plural(n, "course")}${q || lv || cnt || mode ? " match" + (n === 1 ? "es" : "") : ""}`;
+  $("#pickClear").hidden = !(q || lv || cnt || mode);
 }
 
 // ---------- welcome (onboarding) page ----------
@@ -1439,9 +1434,9 @@ function init() {
   $("#pickSearch").oninput = renderPicker;
   $("#pickSubj").onclick = (e) => { const b = e.target.closest("[data-subj]"); if (b) { $("#pickCounts").value = b.dataset.subj; renderPicker(); } };
   $("#pickLvChips").onclick = (e) => { const b = e.target.closest("[data-lv]"); if (b) { $("#pickLv").value = b.dataset.lv; renderPicker(); } };
-  $("#pickShow").onclick = (e) => { const b = e.target.closest("[data-tog]"); if (b) { $(b.dataset.tog).checked = !$(b.dataset.tog).checked; renderPicker(); } };
+  $("#pickShow").onclick = (e) => { const b = e.target.closest("[data-mode]"); if (b) { $("#pickMode").value = b.dataset.mode; renderPicker(); } };
   const clearFilters = () => { $("#pickSearch").value = ""; $("#pickLv").value = ""; $("#pickCounts").value = "";
-    ["#pickNeeded", "#pickSun", "#pickAll"].forEach((id) => ($(id).checked = false)); renderPicker(); };
+    $("#pickMode").value = ""; renderPicker(); };
   $("#pickClear").onclick = clearFilters;
   $("#pickList").addEventListener("click", (e) => {
     const pp = e.target.closest("[data-ppaths]");

@@ -306,6 +306,7 @@
   .fchip.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
   .fchip.on:hover{background:#0b5f59}
   .fchip small{opacity:.7;font-weight:400;margin-left:2px}
+  .frow[hidden]{display:none}
   .fmeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);min-height:18px}
   .fmeta .link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;font-size:12.5px;cursor:pointer}
   .fmeta .link[hidden]{display:none}
@@ -536,19 +537,19 @@
 <dialog id="picker">
   <div class="mhead">
     <div class="row"><h3 id="pickTitle">Add a course</h3><button id="pickClose" class="pclose" aria-label="Close">✕</button></div>
-    <div class="pwhen" id="pickWhen" role="tablist" aria-label="School year or summer"></div>
     <div class="psearch">
       <input type="search" id="pickSearch" placeholder="Search by name or topic: robotics, Spanish, AP…" aria-label="Search courses">
     </div>
-    <!-- every filter is a pill: Subject and Level pick one, Show turns options on and off -->
+    <!-- every filter is a row of pills; each row picks one -->
     <div class="fgroups">
+      <div class="frow" id="pickWhenRow"><span class="flbl" id="fWhenL">When</span><div class="fchips" id="pickWhen" role="radiogroup" aria-labelledby="fWhenL"></div></div>
       <div class="frow"><span class="flbl" id="fSubjL">Subject</span><div class="fchips" id="pickSubj" role="radiogroup" aria-labelledby="fSubjL"></div></div>
       <div class="frow"><span class="flbl" id="fLvL">Level</span><div class="fchips" id="pickLvChips" role="radiogroup" aria-labelledby="fLvL"></div></div>
-      <div class="frow"><span class="flbl" id="fShowL">Show</span><div class="fchips" id="pickShow" role="group" aria-labelledby="fShowL"></div></div>
+      <div class="frow"><span class="flbl" id="fShowL">Show</span><div class="fchips" id="pickShow" role="radiogroup" aria-labelledby="fShowL"></div></div>
     </div>
     <div class="fmeta"><span id="pickCount" aria-live="polite"></span><button type="button" class="link" id="pickClear" hidden>Clear filters</button></div>
     <input type="hidden" id="pickLv"><input type="hidden" id="pickCounts">
-    <input type="checkbox" id="pickNeeded" hidden><input type="checkbox" id="pickSun" hidden><input type="checkbox" id="pickAll" hidden>
+    <input type="hidden" id="pickMode">
     <div class="psum" id="pickSummerRow" hidden>☀️ FISD summer school is online: up to 1 credit a summer. Every course needs counselor approval and counts in GPA.</div>
   </div>
   <div class="mlist" id="pickList"></div>
@@ -697,6 +698,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=4"></script>
-<script src="app.js?v=63"></script>
+<script src="app.js?v=64"></script>
 </body>
 </html>
