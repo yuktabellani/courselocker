@@ -1634,9 +1634,9 @@ function init() {
 // The conversation lives only in this page; each question sends the recent messages and a text summary of the plan
 // to /api/chat (the AI runs through the student's publik account). [[add:id:year]] in a reply becomes an Add button.
 // The rest of the app needs only Google sign-in. Sign in with publik is asked for here, the first time the student
-// opens the assistant: GET /api/publik/status gives this student's publik sign-in link, then the page polls until done.
+// opens the assistant: GET /api/publik/status gives this student's publik sign-in, which opens in a frame over this page.
 let chatMsgs = [], chatBusy = false;
-let publik = { state: HOSTED?.publik ? "claimed" : "unknown", claimUrl: null, message: null, waiting: false, timer: 0 };
+let publik = { state: HOSTED?.publik ? "claimed" : "unknown", claimUrl: null, embedUrl: null, message: null, notYet: false };
 async function publikCheck() {
   const r = await fetch("/api/publik/status", { credentials: "same-origin", cache: "no-store" }).then((x) => x.json()).catch(() => null);
   if (!r) return { state: "unreachable", message: "Couldn't reach the planner. Check your connection and try again." };
@@ -1648,21 +1648,29 @@ async function publikGate() {
   publik.state = "checking"; renderChat();
   const r = await publikCheck();
   if (r.state === "signed_out") return location.reload();
-  publik = { ...publik, state: r.state, claimUrl: r.claimUrl ?? null, message: r.message ?? null };
+  publik = { ...publik, state: r.state, claimUrl: r.claimUrl ?? null, embedUrl: r.embedUrl ?? null, message: r.message ?? null };
   renderChat();
   if (publik.state === "claimed") $("#chatIn").focus();
 }
-function publikWait() {
-  clearTimeout(publik.timer);
-  publik.waiting = true; renderChat();
-  const end = Date.now() + 10 * 60_000;
-  const tick = async () => {
-    const r = await publikCheck();
-    if (r.state === "claimed") { publik = { ...publik, state: "claimed", waiting: false }; renderChat(); return $("#chatIn").focus(); }
-    if (Date.now() < end && publik.state !== "claimed") publik.timer = setTimeout(tick, 3000);
-    else { publik.waiting = false; renderChat(); }
-  };
-  publik.timer = setTimeout(tick, 3000);
+// publik's sign-in in a frame over this page (publikhq.com/embed.js): no tab and no window opens.
+let publikEmbed = null;
+function loadPublikEmbed() {
+  publikEmbed ??= new Promise((done) => {
+    const s = document.createElement("script");
+    s.src = "https://publikhq.com/embed.js";
+    s.onload = s.onerror = () => done(window.Publik?.signIn ? window.Publik : null);
+    document.head.append(s);
+  });
+  return publikEmbed;
+}
+/** Continue with Publik: the frame, then this student's status again. Without the frame, publik's page in this tab (back to /?chat=1). */
+async function publikSignIn(href) {
+  const P = publik.embedUrl ? await loadPublikEmbed() : null;
+  const done = P && (await P.signIn({ embedUrl: publik.embedUrl }).catch(() => null));
+  if (!done) return location.assign(href);
+  const r = await publikCheck();
+  if (r.state === "claimed") { publik = { ...publik, state: "claimed", notYet: false }; renderChat(); return $("#chatIn").focus(); }
+  publik.notYet = true; renderChat();
 }
 function renderPublikGate() {
   const log = $("#chatLog");
@@ -1674,6 +1682,7 @@ function renderPublikGate() {
   }
   const back = new URL("/?chat=1", location.href).href;
   const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
+  if (href && publik.embedUrl) loadPublikEmbed();
   log.innerHTML = `<div class="chat-start publik-gate">
     <h3>Unlock the AI assistant</h3>
     <p><b>CourseLocker is free.</b> AI use is paid through <b>Publik</b>, which powers open-source apps like CourseLocker with low-cost AI credits.</p>
@@ -1687,9 +1696,9 @@ function renderPublikGate() {
       <li><b aria-hidden="true">✓</b> Use the same credits in other open-source apps on Publik, and drop paid AI subscriptions</li>
       <li><b aria-hidden="true">✓</b> Takes a minute, then you're back here</li>
     </ul>
-    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Continue with Publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
+    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}">Continue with Publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
     <p class="publik-fine">Free week is for people new to Publik and needs a card. No charge for 7 days.</p>
-    ${publik.waiting ? `<p class="publik-note">⏳ Finish on the Publik page. Your chat opens here when you're done.</p>` : ""}
+    ${publik.notYet ? `<p class="publik-note">You're not signed in with Publik yet. Click Continue with Publik to try again.</p>` : ""}
     <p class="publik-skip">Not now? Close this. Your plan works without it.</p>
   </div>`;
 }
@@ -1794,7 +1803,7 @@ function setupChat() {
   $("#chatForm").onsubmit = (e) => { e.preventDefault(); const q = $("#chatIn").value; $("#chatIn").value = ""; askChat(q); };
   $("#chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chatForm").requestSubmit(); } };
   $("#chatLog").onclick = (e) => {
-    if (e.target.closest("#publikGo")) return publikWait();
+    const go = e.target.closest("#publikGo"); if (go) { e.preventDefault(); return publikSignIn(go.href); }
     if (e.target.closest("[data-publik-retry]")) { publik.state = "unknown"; return publikGate(); }
     const q = e.target.closest("[data-chq]"); if (q) return askChat(q.dataset.chq);
     const a = e.target.closest("[data-chadd]"); if (!a || a.disabled) return;

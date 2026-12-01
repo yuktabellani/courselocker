@@ -11,8 +11,10 @@ Google sign-in dialog; a phone mock-up in the hero, not a laptop), then sends `a
 (email, first name, saved plan, `publik`: already signed in with publik) injected. **Google sign-in is the only
 sign-in for the app.** publik is asked for only when the student opens Ask AI: the chat panel calls
 `GET /api/publik/status` (`ensureUser()` from `lib/publik.server.js`, Publik's hosted module; keep `APP_SLUG`,
-`/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), shows a "Sign in with publik" button with the claim
-URL (return_to `/?chat=1`, which reopens the chat), and polls until claimed. `/api/chat` also checks `ensureUser()` and
+`/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), shows a "Continue with Publik" button that opens
+publik's sign-in in a frame over the page (`Publik.signIn({ embedUrl })` from `https://publikhq.com/embed.js`; no new tab),
+then asks the status route again. Without the frame it opens the claim URL in the same tab (return_to `/?chat=1`, which
+reopens the chat). `/api/chat` also checks `ensureUser()` and
 answers `needs_publik` if not. Don't call `ensureUser()` from the page or `/api/plan`. `trackActive()` runs on page
 load only for students already signed in with publik. Never serve
 `app/index.html` from `public/`. API routes that change data require the `x-planner: 1` header.
@@ -139,7 +141,7 @@ keep serving the old copy.
   addable yet; "Hide pathways" sets `state.hidePaths`. Other course rows and plan cards show "Step 2 of 4 · pathway";
   the coach's quick picks offer the next course in any sequence the student started.
 - **Planning assistant** (Ask AI button with the AI icon: chat bubble + coral sparkle; `#chat` panel, `setupChat`/`askChat`/`planSummary` in app.js;
-  the publik sign-in step is `publikGate`/`publikWait`/`renderPublikGate`, shown inside the panel): the app's only AI feature. It sends the recent
+  the publik sign-in step is `publikGate`/`publikSignIn`/`renderPublikGate`, shown inside the panel): the app's only AI feature. It sends the recent
   messages plus a text summary of the plan (no name or email) to `POST /api/chat` (`lib/chat.js`, publik `publik-fast`,
   billed to the student's publik key). The knowledge base (`lib/knowledge.js`) is built from public/courses.js and
   public/interests.js plus a rules summary, so keep that summary in sync with the rules below. Replies may contain
