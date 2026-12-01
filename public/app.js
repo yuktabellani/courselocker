@@ -407,19 +407,35 @@ function summerSlot(sy, units) {
 }
 /** Where a new plan starts: the year being planned, else the grade the student is in now (high school at the earliest). */
 const startYear = () => (state.focus !== "all" ? state.focus : Math.max(9, gradeNow()));
+/** The Start here card's step while high school is still empty: first any high school courses taken in middle school
+ *  (full plan only; skipped with state.msSkip), then the starting high school year. null once high school has courses. */
+function startStep() {
+  if (!state.onboarded) return null;
+  const hsEmpty = Object.entries(state.years).every(([y, a]) => +y === 8 || !a.length);
+  if (!hsEmpty) return null;
+  if (state.focus === "all" && !state.years[8].length && !state.msSkip) return { y: 8, kind: "ms" };
+  return { y: startYear(), kind: "hs", afterMs: state.focus === "all" };
+}
 function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
   const one = state.focus !== "all", f = state.focus;
   $("#plan").classList.toggle("one", one);
   $("#planTitle").textContent = !one ? "Your High School Plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
-  // An empty plan (e.g. right after the welcome page): one clear first step above the columns
-  const startY = startYear(), empty = !Object.values(state.years).some((a) => a.length);
-  $("#startHere").hidden = !empty || !state.onboarded;
-  $("#startHere").innerHTML = empty ? `<div class="start-card"><div><b>👋 Start here</b>
-      <span>Add the classes ${isParent() ? `${esc(state.name || "your child")} is` : "you're"} taking in ${esc(GRADE_NAME[startY])}. Then keep going year by year.</span></div>
+  // A new plan (e.g. right after the welcome page): one clear step at a time above the columns
+  const st = startStep(), startY = st ? st.y : null;
+  const kid = isParent(), who = kid ? esc(state.name || "your child") : "you";
+  const verb = (y) => (syStart(y) > SY_NOW ? "will take" : syStart(y) === SY_NOW ? (kid ? "is taking" : "are taking") : "took");
+  const youVerb = (y) => (kid ? `${who} ${verb(y)}` : verb(y) === "are taking" ? "you're taking" : `you ${verb(y)}`);
+  $("#startHere").hidden = !st;
+  $("#startHere").innerHTML = !st ? "" : st.kind === "ms" ? `<div class="start-card"><div><b>👋 Start here</b>
+      <span>First, add any high school courses ${kid ? `${who} has` : "you've"} taken in middle school, like Algebra I or Spanish I. They count as high school credit.</span></div>
+      <button type="button" class="primary" data-add="8:">+ Add middle school courses</button>
+      <button type="button" class="link" data-start-skipms>${kid ? `${who} hasn't taken any` : "I haven't taken any"}</button></div>`
+    : `<div class="start-card"><div><b>${st.afterMs ? `Next: ${esc(GRADE_NAME[startY])}` : "👋 Start here"}</b>
+      <span>Add the classes ${youVerb(startY)} in ${esc(GRADE_NAME[startY])}. Then keep going year by year.</span></div>
       <button type="button" class="primary" data-add="${startY}:">+ Add ${esc(GRADE_NAME[startY])} courses</button>
-      ${state.guideOpen ? "" : `<button type="button" class="link" data-start-guide>Not sure what to take? Open Pathfinder</button>`}</div>` : "";
+      ${state.guideOpen ? "" : `<button type="button" class="link" data-start-guide>Not sure what to take? Open Pathfinder</button>`}</div>`;
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
   $("#avatar").textContent = me.trim()[0]?.toUpperCase() || "⋯";
@@ -1497,6 +1513,7 @@ function init() {
     if (a) { const [y, b] = a.dataset.add.split(":"); openPicker(+y, b); }
     if (r) { const [y, u] = r.dataset.rm.split(":"); state.years[y] = state.years[y].filter((x) => x.uid !== u); render(); }
     if (e.target.closest("[data-start-guide]")) setGuide(true, "next");
+    if (e.target.closest("[data-start-skipms]")) { state.msSkip = true; render(); }
     const ed = e.target.closest("[data-edit]");
     if (ed) { const [y, u] = ed.dataset.edit.split(":"); openEdit(+y, u); }
   });
