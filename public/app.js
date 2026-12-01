@@ -1573,10 +1573,16 @@ function renderPublikGate() {
   const back = new URL("/?chat=1", location.href).href;
   const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
   log.innerHTML = `<div class="chat-start publik-gate">
-    <p><b>Sign in with publik to use the AI assistant.</b></p>
-    <p>The assistant runs on publik, a separate account just for the AI. Everything else in CourseLocker works without it.</p>
+    <h3>One quick step to use AI</h3>
+    <p>CourseLocker is free. The AI assistant is the one extra, and it runs on <b>publik</b>.</p>
+    <ul class="publik-why">
+      <li><span aria-hidden="true">🤖</span><div><b>Why publik?</b> Every AI answer costs a little to run. publik covers that, so CourseLocker can stay free for everyone.</div></li>
+      <li><span aria-hidden="true">🪙</span><div><b>Pay only for what you use.</b> You're charged just for the questions you ask. Don't use it, don't pay.</div></li>
+      <li><span aria-hidden="true">⏱️</span><div><b>Takes a minute.</b> Sign in once, then come right back to your chat.</div></li>
+    </ul>
     ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Sign in with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
-    ${publik.waiting ? `<p class="publik-note">Waiting for you to sign in on the publik page. This chat opens when you're done.</p>` : ""}
+    ${publik.waiting ? `<p class="publik-note">⏳ Waiting for you to finish on the publik page. Your chat opens here when you're done.</p>` : ""}
+    <p class="publik-skip">Not now? Just close this. Your plan and everything else work without it.</p>
   </div>`;
 }
 function planSummary() {
