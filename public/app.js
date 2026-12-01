@@ -1574,7 +1574,7 @@ function renderPublikGate() {
   const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
   log.innerHTML = `<div class="chat-start publik-gate">
     <h3>Unlock the AI assistant</h3>
-    <p>CourseLocker is free. AI costs money each time it answers, so the assistant runs on <b>publik</b>, which makes AI much cheaper.</p>
+    <p><b>CourseLocker is free.</b> AI use is paid through <b>publik</b>, which makes AI much cheaper.</p>
     <div class="publik-price">
       <div class="pp-big">Free for 7 days</div>
       <div class="pp-then">then $8/month · cancel anytime</div>
