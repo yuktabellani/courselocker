@@ -405,12 +405,21 @@ function summerSlot(sy, units) {
     ${here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")}
   </div>`;
 }
+/** Where a new plan starts: the year being planned, else the grade the student is in now (high school at the earliest). */
+const startYear = () => (state.focus !== "all" ? state.focus : Math.max(9, gradeNow()));
 function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
   const one = state.focus !== "all", f = state.focus;
   $("#plan").classList.toggle("one", one);
   $("#planTitle").textContent = !one ? "Your High School Plan" : isSummer(f) ? `Your plan for the ${GRADE_NAME[f].toLowerCase()}` : `Your ${GRADE_NAME[f]} plan`;
   $("#planTip").hidden = f === 12; // 12th grade alone (no summer after it) has nowhere to drag to
+  // An empty plan (e.g. right after the welcome page): one clear first step above the columns
+  const startY = startYear(), empty = !Object.values(state.years).some((a) => a.length);
+  $("#startHere").hidden = !empty || !state.onboarded;
+  $("#startHere").innerHTML = empty ? `<div class="start-card"><div><b>👋 Start here</b>
+      <span>Add the classes ${isParent() ? `${esc(state.name || "your child")} is` : "you're"} taking in ${esc(GRADE_NAME[startY])}. Then keep going year by year.</span></div>
+      <button type="button" class="primary" data-add="${startY}:">+ Add ${esc(GRADE_NAME[startY])} courses</button>
+      ${state.guideOpen ? "" : `<button type="button" class="link" data-start-guide>Not sure what to take? Open Pathfinder</button>`}</div>` : "";
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
   $("#avatar").textContent = me.trim()[0]?.toUpperCase() || "⋯";
@@ -432,7 +441,7 @@ function renderGrid() {
       load = `<div class="bar" title="${esc(yw.msg || "Full schedule")}"><i style="width:${Math.min(1, yw.cr / 8) * 100}%"></i></div>`;
       now += `<span class="yp ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</span>`;
     }
-    return `<div class="ycard ${y === 8 ? "ms" : ""}" data-y="${y}">
+    return `<div class="ycard ${y === 8 ? "ms" : ""} ${y === startY && !state.years[y].length ? "start" : ""}" data-y="${y}">
       <div class="yhead"><div class="yt"><b>${GRADE_NAME[y]}</b>${now}</div>${sub ? `<small>${sub}</small>` : ""}${load}</div>
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
@@ -1253,10 +1262,14 @@ function setupWelcome() {
     if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
     syncHeader(); render();
+    window.scrollTo(0, 0); // the welcome form scrolls; start the plan at its top
+    const phone = matchMedia("(max-width:700px)").matches;
     const kid = isParent();
     const hi = kid ? `<b>${esc(name)}</b>'s plan is ready.${state.others?.length ? " Switch children with the menu at the top." : ""}` : `Welcome, ${esc(name)}!`;
     const took = added ? ` Added ${added} course${added > 1 ? "s" : ""} ${kid ? "already taken" : "you've taken"}.` : "";
     if (state.focus !== "all") return toast(`${hi}${took} Open Pathfinder for step-by-step help with ${isSummer(state.focus) ? "the summer" : GRADE_NAME[state.focus]}.`);
+    // On phones Pathfinder is a sheet that would cover the plan: show the plan and its Start here card instead
+    if (phone) return toast(`${hi}${took}`);
     if (ints.length) setGuide(true, "ideas"); // course ideas for their interests, beside the plan
     if (!ints.length || added || kid) toast(`${hi}${took}${ints.length ? "" : " Open Pathfinder → Ideas anytime to explore by interest."}`);
   };
@@ -1423,6 +1436,7 @@ function init() {
     const a = e.target.closest("[data-add]"), r = e.target.closest("[data-rm]");
     if (a) { const [y, b] = a.dataset.add.split(":"); openPicker(+y, b); }
     if (r) { const [y, u] = r.dataset.rm.split(":"); state.years[y] = state.years[y].filter((x) => x.uid !== u); render(); }
+    if (e.target.closest("[data-start-guide]")) setGuide(true, "next");
     const ed = e.target.closest("[data-edit]");
     if (ed) { const [y, u] = ed.dataset.edit.split(":"); openEdit(+y, u); }
   });

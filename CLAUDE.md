@@ -80,6 +80,10 @@ keep serving the old copy.
   requirements (ties favor filling World Language). Results go to the global `R`:
   `reqs, total, E (endorsements), eocs, yearWarn, got/need, bestLang`, and per course
   `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
+- **Start here** (`#startHere`, in `renderGrid`): while the plan is empty, a card above the columns with one big
+  "+ Add {grade} courses" button for `startYear()` (the focused year, else the current grade, 9th at the earliest);
+  that year's own Add course button is solid and pulses. After the welcome page the window scrolls to the top; on
+  phones (≤700px) Pathfinder is not opened automatically, since its bottom sheet would cover the plan.
 - **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the five year
   columns, the main area), `summerSlot()` (the summer after each grade, at the bottom of that grade's column; none after 12th) and `renderLower`; tiles, tracker
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed

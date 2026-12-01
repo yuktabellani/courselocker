@@ -123,8 +123,17 @@
   .yhead .load.full + .bar i{background:#22c55e}
   .ylist{display:flex;flex-direction:column;gap:6px;flex:1}
   .ycard .empty{font-size:12px;color:var(--faint);padding:6px 2px}
-  .ycard .add{margin-top:auto;border:1px dashed #c5ddd8;background:transparent;color:var(--brand);font-size:12.5px;font-weight:600;padding:7px}
+  .ycard .add{margin-top:auto;border:1.5px solid #a7dcd4;background:#eef8f6;color:var(--brand);font-size:14px;font-weight:700;padding:10px;min-height:44px;border-radius:10px}
   .ycard .add:hover{background:var(--brand2)}
+  .ycard.start .add{background:var(--grad);color:#fff;border-color:transparent;animation:addpulse 1.8s ease-in-out 4}
+  @keyframes addpulse{0%,100%{box-shadow:0 0 0 0 rgba(15,118,110,.4)}50%{box-shadow:0 0 0 9px rgba(15,118,110,0)}}
+  .start-card{display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,#e3f4f0,#fff 70%);border:1px solid #a7dcd4;border-radius:16px;padding:16px;margin:0 0 14px}
+  .start-card b{display:block;font-size:17px;margin-bottom:2px}
+  .start-card span{color:var(--muted);font-size:14px}
+  .start-card .primary{min-height:48px;font-size:15.5px;border-radius:12px;padding:10px 18px}
+  .start-card .link{background:none;border:0;color:var(--brand);text-decoration:underline;font-size:13.5px;padding:4px;box-shadow:none}
+  @media (min-width:701px){.start-card{flex-direction:row;align-items:center;flex-wrap:wrap}.start-card > div{flex:1 1 260px}}
+  @media (prefers-reduced-motion:reduce){.ycard.start .add{animation:none}}
   .bar{height:4px;background:#e4efec;border-radius:3px;overflow:hidden}
   .bar i{display:block;height:100%;background:#f59e0b;border-radius:3px;transition:width .25s}
   .bar i.done{background:#22a356}
@@ -312,6 +321,7 @@
   .ysh span{white-space:nowrap}
   .sadd{white-space:nowrap;border:0;background:transparent;color:#8a5a00;font-size:12px;padding:2px 7px;border-radius:6px}
   .sadd:hover{background:#fff1cc}
+  @media (max-width:700px),(hover:none){.sadd{font-size:13.5px;font-weight:600;padding:8px 14px;min-height:38px;border:1px solid var(--sunline);background:#fffaf0}}
   .ysummer .card{background:#fffdf6}
   .card .meta .to{color:var(--brand)}
 
@@ -563,6 +573,7 @@
   <div class="layout">
     <section class="mainplan" aria-labelledby="planTitle">
       <div class="sec-h"><h2 id="planTitle">Your High School Plan</h2><button id="focusPrev" class="sm focusnav" hidden></button><select id="focusSel" class="focussel" aria-label="Which years to show"></select><button id="focusNext" class="sm focusnav" hidden></button><span class="sec-tip" id="planTip">Drag a course to move it to another year.</span></div>
+      <div id="startHere" hidden></div>
       <div class="plan" id="plan"></div>
     </section>
     <aside class="side" aria-label="Graduation progress">
@@ -755,6 +766,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=6"></script>
-<script src="app.js?v=81"></script>
+<script src="app.js?v=83"></script>
 </body>
 </html>
