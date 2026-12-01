@@ -505,11 +505,13 @@
   .wq input:focus,.wq select:focus{outline:2px solid #a7dcd4;border-color:var(--brand)}
   .wq .hint{margin-top:5px}
   .wopts{display:flex;flex-wrap:wrap;gap:8px}
-  .wint{padding:10px 18px;border-radius:12px;font-weight:600;font-size:14.5px}
+  .wint{padding:10px 18px;border-radius:12px;font-weight:600;font-size:14.5px;border:1.5px solid #b9d3ce;background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,48,45,.06)}
+  .wint:hover{border-color:var(--brand);background:#f6fbfa}
   .wint.on{background:var(--brand2);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand)}
   .wchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .wchips .wint{border-radius:999px;padding:8px 14px;font-weight:500;font-size:14px}
-  .wchips .wint.on{font-weight:600}
+  .wchips .wint{border-radius:999px;padding:9px 15px;font-weight:600;font-size:14px;min-height:42px}
+  .wchips .wint.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(15,118,110,.25)}
+  .wchips .wint.on::before{content:"✓ "}
   .werr{color:var(--bad);font-size:13px;margin-top:6px}
   #wRest[hidden],.wq[hidden],.wforkid[hidden]{display:none}
   .wkids{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
@@ -795,10 +797,10 @@
       </div>
     </fieldset>
     <fieldset class="wset">
-      <legend id="wIntQ">Your interests</legend>
-      <div class="hint" id="wIntHint" style="margin:-2px 0 10px">Pick one or more.</div>
+      <legend><span id="wIntQ">Your interests</span> <span class="opt">Optional</span></legend>
+      <div class="hint" id="wIntHint" style="margin:-2px 0 10px">Pick any that fit, and we'll suggest courses for them. You can skip this.</div>
       <div class="wchips" id="wInts" role="group" aria-labelledby="wIntQ"></div>
-      <div class="werr" id="wIntErr" hidden>Pick at least one, or choose “Not sure yet”.</div>
+      <div class="werr" id="wIntErr" hidden>Pick any that fit.</div>
     </fieldset>
     <fieldset class="wset">
       <legend><span id="wTakenQ">What high school courses have you already taken?</span> <span class="opt">Optional</span></legend>
@@ -831,6 +833,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=8"></script>
-<script src="app.js?v=95"></script>
+<script src="app.js?v=96"></script>
 </body>
 </html>

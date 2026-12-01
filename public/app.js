@@ -1124,7 +1124,7 @@ let wPicked = new Set(); // interest keys; "unsure" = Not sure yet
 function renderWelcomeInts() {
   const opt = (key, icon, label, blurb) =>
     `<button type="button" class="wint ${wPicked.has(key) ? "on" : ""}" data-wint="${key}" aria-pressed="${wPicked.has(key)}"${blurb ? ` title="${esc(blurb)}"` : ""}>${icon} ${esc(label)}</button>`;
-  $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join("") + opt("unsure", "🤔", "Not sure yet", "");
+  $("#wInts").innerHTML = INTERESTS.map((i) => opt(i.key, i.icon, i.label, i.blurb)).join(""); // optional: no "Not sure yet" needed
 }
 let wScope = "all";
 const renderScope = () => {
@@ -1286,9 +1286,8 @@ function setupWelcome() {
       return document.querySelector("#wKids [data-k=grad].need").focus();
     }
     $("#wNameErr").hidden = wMode !== "child" || !!name;
-    $("#wIntErr").hidden = wPicked.size > 0;
+    $("#wIntErr").hidden = true; // interests are optional
     if (!name) return $("#wName").focus();
-    if (!wPicked.size) return $("#wInts").querySelector("button").focus();
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
     state.gt = many ? kids[0].gt : wGt;
     if (!state.gt) delete state.gt;
