@@ -73,10 +73,23 @@
   /* ---------- summary tiles ---------- */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tiles .rnote{grid-column:1/-1}
-  .tile.mini{flex-direction:column;align-items:stretch;gap:6px;padding:12px}
-  .thead{display:flex;align-items:center;gap:10px;min-width:0}
-  .thead .val{font-size:14px;line-height:1.2}
-  .tile.mini .ring{width:48px;height:48px}
+  .tile.mini{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;padding:12px}
+  .thead{display:flex;align-items:center;gap:10px;min-width:0;height:46px}
+  .ticon{flex:none;width:46px;height:46px;display:grid;place-items:center}
+  .tt{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+  .tt .val{font-size:14px;line-height:1.15;white-space:nowrap}
+  .tile.mini .ring{width:46px;height:46px}
+  .tile.mini .sub{font-size:12px;line-height:1.35;min-height:2.7em}
+  @media (min-width:1101px){
+    .tile.mini{padding:10px;gap:8px}
+    .thead{gap:8px;height:40px}
+    .ticon,.tile.mini .ring{width:40px;height:40px}
+    .apnum{font-size:19px;border-radius:12px}
+    .tt .val{font-size:13px}
+    .tt .rchip{font-size:10px;padding:1px 6px}
+  }
+  .meter.one{grid-template-columns:1fr;background:var(--line);border-radius:4px;overflow:hidden}
+  .meter.one i{background:var(--grad);border-radius:4px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0;box-shadow:var(--shadow)}
   .tile .stat{margin-left:auto;text-align:right;padding-left:12px;border-left:1px solid var(--line)}
   .tile .stat .big{font-size:20px;color:var(--ap)}
@@ -86,9 +99,9 @@
   .tile .val{font-weight:650}
   .tile .sub{font-size:12px;color:var(--muted);margin-top:2px}
   .tile.ap .big{color:var(--ap)}
-  .apnum{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--ap);background:var(--apbg);font-variant-numeric:tabular-nums}
+  .apnum{border-radius:14px;font-size:22px;font-weight:800;color:var(--ap);background:var(--apbg);font-variant-numeric:tabular-nums}
   .aptile.lv3 .apnum,.aptile.lv4 .apnum{background:var(--grad);color:#fff}
-  .rchip{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);letter-spacing:.01em}
+  .rchip{display:inline-block;font-size:11px;line-height:1.4;font-weight:700;padding:1px 8px;white-space:nowrap;border-radius:999px;background:var(--chip);color:var(--muted);letter-spacing:.01em}
   .lv1 .rchip{background:var(--brand2);color:var(--brand)}
   .lv2 .rchip{background:var(--apbg);color:var(--ap)}
   .lv3 .rchip,.lv4 .rchip{background:var(--ap);color:#fff}
@@ -97,6 +110,7 @@
   .meter i.on{background:var(--grad)}
   .lv4 .meter i.on{background:var(--ap)}
   .tile.mini .sub{margin-top:0}
+  .tile.mini details{margin-top:-4px}
   .aptile .sub b{color:var(--ink)}
   .rnote{font-size:11px;color:var(--faint);margin-top:-2px}
   .tile details{font-size:12px;margin-top:3px}
@@ -817,6 +831,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=8"></script>
-<script src="app.js?v=93"></script>
+<script src="app.js?v=95"></script>
 </body>
 </html>

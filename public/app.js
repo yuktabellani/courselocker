@@ -478,12 +478,15 @@ function renderTiles() {
   const lv = RIGOR.filter((r) => ap.length >= r.min).pop(), next = RIGOR.find((r) => r.min > ap.length);
   $("#tiles").innerHTML = `
     <div class="tile mini">
-      <div class="thead">${ringSVG(R.total / R.totalNeed, gradDone)}<div class="val">Credits planned</div></div>
-      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go · ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div>
+      <div class="thead"><div class="ticon">${ringSVG(R.total / R.totalNeed, gradDone)}</div>
+        <div class="tt"><div class="val">Credits</div><span class="rchip">${state.program === "DLA" ? "Distinguished" : "Foundation"}</span></div></div>
+      <div class="meter one" role="img" aria-label="${fmt(R.total)} of ${R.totalNeed} credits"><i class="on" style="width:${Math.min(100, (R.total / R.totalNeed) * 100)}%"></i></div>
+      <div class="sub">${gradDone ? "🎉 Every requirement met" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go`}</div></div>
     <div class="tile mini aptile lv${lv.step}">
-      <div class="thead"><div class="apnum" aria-hidden="true">${ap.length}</div><div><div class="val">AP courses</div><span class="rchip">${lv.name}</span></div></div>
-      <div class="meter" role="img" aria-label="AP rigor: ${lv.name}, step ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${ap.length && i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
-      <div class="sub">${next ? `${plural(next.min - ap.length, "more AP")} for <b>${next.name}</b>` : "🏆 Top of the scale"}</div>
+      <div class="thead"><div class="ticon apnum" aria-hidden="true">${ap.length}</div>
+        <div class="tt"><div class="val">AP courses</div><span class="rchip">${lv.name}</span></div></div>
+      <div class="meter" role="img" aria-label="AP level: ${lv.name}, ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${ap.length && i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
+      <div class="sub">${next ? `${plural(next.min - ap.length, "more AP")} for <b>${next.name}</b>` : "🏆 Top level"}</div>
       ${ap.length ? `<details><summary>See the list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div>
     <div class="rnote">AP levels are a CourseLocker guide, not an official rating. Colleges compare your courses with what your school offers.</div>`;
 }
