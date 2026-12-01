@@ -475,13 +475,31 @@ function renderTiles() {
   const met = R.reqs.filter((r) => r.ok).length;
   const gradDone = met === R.reqs.length && R.total >= R.totalNeed;
   const ap = apList(), apCr = ap.reduce((s, x) => s + x.cr, 0);
+  const lv = RIGOR.filter((r) => ap.length >= r.min).pop(), next = RIGOR.find((r) => r.min > ap.length);
   $("#tiles").innerHTML = `
     <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
       <div><div class="val">Credits planned</div>
-      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go on the ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div>
-      <div class="stat" title="${ap.length ? esc(plural(apCr, "AP credit")) : "No AP courses yet"}"><div class="big">${ap.length}</div><div class="lbl">AP</div>
-      ${ap.length ? `<details><summary>List</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div></div>`;
+      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go on the ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div></div>
+    <div class="tile aptile lv${lv.step}">
+      <div class="apnum" aria-hidden="true">${ap.length}</div>
+      <div class="apbody">
+        <div class="val">AP courses <span class="rchip">${lv.name}</span></div>
+        <div class="meter" role="img" aria-label="Rigor: ${lv.name}, step ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
+        <div class="sub">${ap.length ? `${plural(apCr, "AP credit")} · ` : ""}${next ? `${plural(next.min - ap.length, "more AP course")} for <b>${next.name}</b>` : "🏆 Top of the scale"}</div>
+        ${ap.length ? `<details><summary>See the list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}
+        <div class="rnote">Names follow the rigor rating counselors give colleges; counts are typical for selective colleges. Colleges judge rigor against what your school offers, so this is a guide, not an official rating.</div>
+      </div></div>`;
 }
+/** AP rigor levels by number of AP courses planned (including the AP inside GT American Studies). CourseLocker's own guide:
+ *  the names are the Common App counselor's course-rigor terms (Demanding / Very demanding / Most demanding); the counts follow
+ *  commonly cited ranges (about 4–8 APs for top-100 colleges, 7–12 for the most selective; admitted averages near 5–6). */
+const RIGOR = [
+  { min: 0, step: 0, name: "No AP yet" },
+  { min: 1, step: 1, name: "Building rigor" },
+  { min: 4, step: 2, name: "Demanding" },
+  { min: 7, step: 3, name: "Very demanding" },
+  { min: 10, step: 4, name: "Most demanding" },
+];
 
 function renderLower() {
   const warns = R.P.flatMap((p) => p.warn.map((w) => ({ p, w })));

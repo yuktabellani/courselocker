@@ -92,6 +92,10 @@ keep serving the old copy.
   "+ Add {grade} courses" button for `startYear()` (the focused year, else the current grade, 9th at the earliest);
   that year's own Add course button is solid and pulses. After the welcome page the window scrolls to the top; on
   phones (≤700px) Pathfinder is not opened automatically, since its bottom sheet would cover the plan.
+- **Sidebar tiles** (`renderTiles`): two boxes, Credits planned (ring) and AP courses (count from `apList()`, a 4-step
+  meter and a level from `RIGOR`: No AP yet 0 · Building rigor 1+ · Demanding 4+ · Very demanding 7+ · Most demanding 10+).
+  The names are the Common App counselor's course-rigor terms; the counts are commonly cited ranges for selective colleges.
+  It's labelled as a guide, not an official rating.
 - **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the five year
   columns, the main area), `summerSlot()` (the summer after each grade, at the bottom of that grade's column; none after 12th) and `renderLower`; tiles, tracker
   and lower panel live in the right sidebar (`aside.side`). Endorsements are still computed
