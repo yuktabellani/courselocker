@@ -1576,12 +1576,12 @@ function renderPublikGate() {
     <h3>Unlock the AI assistant</h3>
     <p>CourseLocker is free. Every AI answer costs money to run, so the assistant uses <b>publik</b>: AI at a fraction of the usual price.</p>
     <ul class="publik-why">
-      <li><span aria-hidden="true">🎁</span><div><b>Free for 7 days.</b> Then $8 a month. Cancel anytime.</div></li>
-      <li><span aria-hidden="true">💸</span><div><b>Much cheaper AI.</b> About 800 questions a month for $8. Most AI apps cost around $23.</div></li>
+      <li><span aria-hidden="true">🎁</span><div><b>New to publik? Free for 7 days.</b> Then $8 a month. Cancel anytime.</div></li>
+      <li><span aria-hidden="true">💸</span><div><b>Much cheaper AI.</b> $8 a month covers plenty of planning questions. Most AI apps cost around $23.</div></li>
       <li><span aria-hidden="true">🔁</span><div><b>One account, many apps.</b> Works in every publik app, not just this one.</div></li>
     </ul>
-    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Start my free week</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
-    <p class="publik-fine">Card needed for the trial. You won't be charged for 7 days.</p>
+    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Continue with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
+    <p class="publik-fine">The free week needs a card. You won't be charged for 7 days.</p>
     ${publik.waiting ? `<p class="publik-note">⏳ Finish on the publik page. Your chat opens here when you're done.</p>` : ""}
     <p class="publik-skip">Not now? Close this. Your plan works without it.</p>
   </div>`;
