@@ -157,14 +157,16 @@ function impRender() {
   if (!impRows.length) { box.innerHTML = ""; return; }
   const on = impRows.filter((r) => r.on).length;
   box.innerHTML = `
-    <div class="imphead"><b>We found ${impRows.length} course${impRows.length > 1 ? "s" : ""}.</b> They'll be added to your plan when you continue. Untick anything that isn't right.</div>
+    <div class="imphead"><b>${impRows.length} course${impRows.length > 1 ? "s" : ""} to add.</b> Check the grade for each. Untick anything that isn't right.</div>
     <div class="implist">${impRows.map((r, i) => {
       const { gr: g, guessed } = impWhere(r, start);
+      const ask = r.typed && r.g == null; // searched for: the student picks the grade (else the usual grade is used)
       return `<div class="improw ${r.on ? "" : "off"}">
         <label class="impc"><input type="checkbox" data-imp-on="${i}" ${r.on ? "checked" : ""}>
-          <span><b>${esc(BY_ID[r.id].name)}</b><small title="From your file">“${esc(r.raw.slice(0, 80))}”</small></span></label>
-        <select data-imp-g="${i}" aria-label="Grade for ${esc(BY_ID[r.id].name)}" title="${guessed ? "Our best guess: the file didn't say which grade" : "From your file"}">
-          ${IMP_GRADES.map(([v, l]) => `<option value="${v}" ${g === v ? "selected" : ""}>${l}${guessed && g === v ? " (guess)" : ""}</option>`).join("")}
+          <span><b>${esc(BY_ID[r.id].name)}</b>${r.typed ? "" : `<small title="From your file">“${esc(r.raw.slice(0, 80))}”</small>`}</span></label>
+        <select data-imp-g="${i}" class="${ask && r.on ? "need" : ""}" aria-label="Grade ${esc(BY_ID[r.id].name)} was taken in" title="${ask ? "Which grade was it taken in?" : guessed ? "Our best guess: the file didn't say which grade" : "From your file"}">
+          ${ask ? `<option value="" selected>Which grade?</option>` : ""}
+          ${IMP_GRADES.map(([v, l]) => `<option value="${v}" ${!ask && g === v ? "selected" : ""}>${l}${!ask && guessed && g === v ? " (guess)" : ""}</option>`).join("")}
         </select></div>`;
     }).join("")}</div>
     ${missed.length ? `<details class="impmiss"><summary>${missed.length} line${missed.length > 1 ? "s" : ""} we couldn't match</summary>
@@ -204,9 +206,43 @@ function impApply() {
   if (notes.length) setTimeout(() => toast(`${notes.join(" ")} Drag any course card to move it to the right year.`), 4600);
   return added;
 }
-function impReset() { impRows = []; impMissed = []; impStatus(""); $("#impReview").innerHTML = ""; $("#impPaste").hidden = true; $("#impText").value = ""; }
+function impReset() { impRows = []; impMissed = []; impStatus(""); $("#impReview").innerHTML = ""; $("#impPaste").hidden = true; $("#impText").value = ""; $("#impSearch").value = ""; $("#impSug").hidden = true; }
+
+// ---------- search the catalog (type-ahead) ----------
+let impSugList = [], impSugAt = 0;
+function impSuggest() {
+  const q = $("#impSearch").value.trim(), box = $("#impSug");
+  if (q.length < 2) { box.hidden = true; impSugList = []; return; }
+  impSugList = suggestCourses(q).list; impSugAt = 0;
+  const have = new Set(impRows.map((r) => r.id));
+  box.innerHTML = impSugList.length ? impSugList.map((c, i) => `<button type="button" role="option" data-sug="${c.id}" class="${i === impSugAt ? "act" : ""}">
+      <span>${esc(c.name)}</span><small>${have.has(c.id) ? "✓ added" : `${c.dept} · ${c.gmin === c.gmax ? `gr ${c.gmin}` : `gr ${c.gmin}–${c.gmax}`}`}</small></button>`).join("")
+    : `<div class="none">No course found. Try another word, like “algebra” or “spanish”.</div>`;
+  box.hidden = false;
+}
+function impPick(id) {
+  if (!id) return;
+  if (!impRows.some((r) => r.id === id && r.typed)) impRows.push({ id, raw: "", grade: null, year: null, on: true, g: null, typed: true });
+  $("#impSearch").value = ""; $("#impSug").hidden = true;
+  impRender();
+  // straight to that course's grade
+  const sel = [...document.querySelectorAll("#impReview [data-imp-g]")].pop();
+  sel?.focus();
+}
 
 function setupImport() {
+  $("#impSearch").oninput = impSuggest;
+  $("#impSearch").onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); impPick(impSugList[impSugAt]?.id); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!impSugList.length) return;
+      impSugAt = (impSugAt + (e.key === "ArrowDown" ? 1 : -1) + impSugList.length) % impSugList.length;
+      document.querySelectorAll("#impSug [data-sug]").forEach((b, i) => b.classList.toggle("act", i === impSugAt));
+    } else if (e.key === "Escape") $("#impSug").hidden = true;
+  };
+  $("#impSug").onmousedown = (e) => e.preventDefault(); // keep focus in the search box
+  $("#impSug").onclick = (e) => impPick(e.target.closest("[data-sug]")?.dataset.sug);
+  $("#impSearch").onblur = () => setTimeout(() => ($("#impSug").hidden = true), 150);
   $("#impFileBtn").onclick = () => $("#impFile").click();
   $("#impFile").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) impRun(() => impReadFile(f), f.name); };
   $("#impPasteBtn").onclick = () => { $("#impPaste").hidden = !$("#impPaste").hidden; if (!$("#impPaste").hidden) $("#impText").focus(); };

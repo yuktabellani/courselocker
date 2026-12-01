@@ -64,6 +64,14 @@ keep serving the old copy.
   year), interests (chips, no descriptions) and courses already taken. For a parent the user's name is saved as `parent`. Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens the Guide on its Ideas tab. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
+- **Welcome additions**: each child row (parent flow) has labeled First name, Grade now (required; no default) and
+  In GT?; a single student gets the GT question as Yes / No / Not sure (`wGt` → `state.gt`: "yes" | "no" | unset).
+  `gtFits()` keeps GT courses out of suggestions (`canPlace`) and the picker's Available list only when `state.gt === "no"`.
+  "How do you want to plan?" is a two-part toggle (`.wseg`): 4-year plan / 1 year at a time (the owner asked for
+  "4-year plan" on this toggle; elsewhere keep "High School Plan").
+- **Courses already taken**, on the welcome page: a catalog search (`#impSearch`, type-ahead from `suggestCourses`)
+  adds rows (`typed: true`) to the same review list as files; a searched course asks "Which grade?" (left blank, the
+  usual grade is used).
 - **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text, all in the browser.
   PDFs via `public/vendor/pdfjs`, CSV/text files, or pasted text. No AI: images and scanned PDFs (no text layer) get a
   message asking the student to paste the text instead.
@@ -99,7 +107,7 @@ keep serving the old copy.
   (required subjects first). Requirements still short once every year is full get their own steps (`BUCKET_GRADE`). Suggestions favor the student's interests; the target year's column
   is outlined only while the Next step tab is open. Skipped steps are kept in `state.coachSkip`.
   On phones the header is three rows (brand + avatar, whose plan, Ask AI + Guide) via `.hbreak` line breaks.
-- **Focus** (`state.focus`): `"all"` (the whole "High School Plan"; never call it a 4-year plan, since it starts in middle school) or one year key (8, 9–12, or a summer). Chosen on the welcome page
+- **Focus** (`state.focus`): `"all"` (the whole "High School Plan"; outside the welcome toggle, don't call it a 4-year plan, since it starts in middle school) or one year key (8, 9–12, or a summer). Chosen on the welcome page
   ("What do you want to plan?") and with `#focusSel` beside the plan title. One-year mode shows only that column (a
   summer shows the grade it follows), and the coach covers only that year; middle school and summers get optional
   "Get ahead" ideas (`optionalSteps`; summer stops at `SUMMER_MAX_CREDIT`, middle school after `OPTIONAL_IDEAS.ms`). `priorUnknown()`: with nothing entered before the
