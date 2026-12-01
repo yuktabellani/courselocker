@@ -1577,7 +1577,7 @@ function renderPublikGate() {
     <p>CourseLocker is free. The AI assistant is the one extra, and it runs on <b>publik</b>.</p>
     <ul class="publik-why">
       <li><span aria-hidden="true">🤖</span><div><b>Why publik?</b> Every AI answer costs a little to run. publik covers that, so CourseLocker can stay free for everyone.</div></li>
-      <li><span aria-hidden="true">🪙</span><div><b>Pay only for what you use.</b> You're charged just for the questions you ask. Don't use it, don't pay.</div></li>
+      <li><span aria-hidden="true">🪙</span><div><b>Low cost, try it free.</b> Plans start at $8 a month for about 800 questions, with a 7-day free trial. Cancel any time.</div></li>
       <li><span aria-hidden="true">⏱️</span><div><b>Takes a minute.</b> Sign in once, then come right back to your chat.</div></li>
     </ul>
     ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Sign in with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
