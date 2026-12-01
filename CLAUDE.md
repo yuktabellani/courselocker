@@ -93,8 +93,8 @@ keep serving the old copy.
   that year's own Add course button is solid and pulses. After the welcome page the window scrolls to the top; on
   phones (≤700px) Pathfinder is not opened automatically, since its bottom sheet would cover the plan.
 - **Sidebar tiles** (`renderTiles`): two boxes, Credits planned (ring) and AP courses (count from `apList()`, a 4-step
-  meter and a level from `RIGOR`: Average 0–2 · Demanding 3–5 · Very demanding 6–8 · Most demanding 9+).
-  The names are the Common App School Report's course-rigor terms; the cut-offs come from a UNC study (gains level off
+  meter and a level from `RIGOR`: Starter 0–2 · Solid 3–5 · Strong 6–8 · Rigorous 9+).
+  The names describe the load only (not college ratings, the owner's choice); the cut-offs come from a UNC study (gains level off
   after ~5 college-level courses) and commonly cited AP ranges (5–8 competitive, 8–12 most selective); sources in RIGOR's comment.
   It's labelled as a guide, not an official rating.
 - **Rendering**: `render()` calls `renderTiles`, `renderTracker`, `renderGrid` (the five year

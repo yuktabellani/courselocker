@@ -485,17 +485,17 @@ function renderTiles() {
       <div class="meter" role="img" aria-label="AP rigor: ${lv.name}, step ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${ap.length && i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
       <div class="sub">${next ? `${plural(next.min - ap.length, "more AP")} for <b>${next.name}</b>` : "🏆 Top of the scale"}</div>
       ${ap.length ? `<details><summary>See the list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div>
-    <div class="rnote">AP rigor uses the scale counselors send colleges on the Common App. Colleges compare you with what your school offers, so it's a guide, not an official rating.</div>`;
+    <div class="rnote">AP levels are a CourseLocker guide, not an official rating. Colleges compare your courses with what your school offers.</div>`;
 }
 /** AP rigor levels by number of AP courses planned (including the AP inside GT American Studies). CourseLocker's own guide.
- *  Names: the Common App School Report's course-rigor scale (Average / Demanding / Very demanding / Most demanding).
+ *  Names describe the course load only, not how colleges will rate it (the owner chose them over the Common App terms).
  *  Cut-offs: first-year college GPA gains level off after about 5 college-level courses (UNC-Chapel Hill study); guides put
  *  competitive applicants at about 5–8 APs (admitted averages near 5–6) and the most selective colleges at about 8–12. */
 const RIGOR = [
-  { min: 0, step: 1, name: "Average" },
-  { min: 3, step: 2, name: "Demanding" },
-  { min: 6, step: 3, name: "Very demanding" },
-  { min: 9, step: 4, name: "Most demanding" },
+  { min: 0, step: 1, name: "Starter" },
+  { min: 3, step: 2, name: "Solid" },
+  { min: 6, step: 3, name: "Strong" },
+  { min: 9, step: 4, name: "Rigorous" },
 ];
 
 function renderLower() {
