@@ -97,13 +97,13 @@ keep serving the old copy.
   requirements (ties favor filling World Language). Results go to the global `R`:
   `reqs, total, E (endorsements), eocs, yearWarn, got/need, bestLang`, and per course
   `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
-- **Start here** (`#startHere`, `startStep()` in `renderGrid`): while high school (9th–12th and summers) is empty, a card
-  above the columns, one step at a time. Full plan: first "Has … taken any high school courses in middle school?"
-  (+ Yes, add them → the Middle School picker, or "No, skip this", which sets `state.msSkip`); then "Next: {grade}" with one big
-  "+ Add {grade} courses" button for `startYear()` (the focused year, else the current grade, 9th at the earliest).
-  One-year plans skip the middle school step. The step's year has a solid, pulsing Add course button. The plan-screen
-  mock-up on the landing page shows a filled plan, so this card doesn't appear there. After the welcome page the window scrolls to the top; on
-  phones (≤700px) Pathfinder is not opened automatically, since its bottom sheet would cover the plan.
+- **Start here** (`#startHere`, `startStep()`/`startNext()` in `renderGrid`): walks a new plan year by year, the same
+  way at every grade. Middle School first ("Has … taken any high school courses in middle school?" → + Yes, add them /
+  No, skip to 9th Grade; with courses: + Add more / Next: 9th Grade →), then "Next: 9th Grade", 10th, 11th, 12th, each
+  with "N of 8 periods planned", "+ Add {grade} courses" and "{grade} is done → {next}". A year is done when its 8 periods
+  are full or the student taps done (`state.startDone`). One-year plans show only their year. New plans set
+  `state.startFlow` on the welcome page; older plans see the card only while high school is empty. The step's year has a
+  solid Add course button (pulsing while empty). The landing mock-up shows a filled plan, so the card isn't in it.
 - **Sidebar tiles** (`renderTiles`): two boxes, Credits planned (ring) and AP courses (count from `apList()`, a 4-step
   meter and a level from `RIGOR`: Starter 0–2 · Solid 3–5 · Strong 6–8 · Rigorous 9+).
   The names describe the load only (not college ratings, the owner's choice); the cut-offs come from a UNC study (gains level off

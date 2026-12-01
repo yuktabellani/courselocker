@@ -407,15 +407,21 @@ function summerSlot(sy, units) {
 }
 /** Where a new plan starts: the year being planned, else the grade the student is in now (high school at the earliest). */
 const startYear = () => (state.focus !== "all" ? state.focus : Math.max(9, gradeNow()));
-/** The Start here card's step while high school is still empty: first any high school courses taken in middle school
- *  (full plan only; skipped with state.msSkip), then the starting high school year. null once high school has courses. */
+/** The Start here card walks a new plan year by year, the same way each time: Middle School (any high school courses
+ *  taken there), then 9th, 10th, 11th and 12th. A year is done when its 8 periods are full or the student taps
+ *  "… is done" (state.startDone). One-year plans show only that year. New plans set state.startFlow at the welcome page;
+ *  older plans see the card only while high school is still empty. null when there's nothing left to suggest. */
 function startStep() {
   if (!state.onboarded) return null;
   const hsEmpty = Object.entries(state.years).every(([y, a]) => +y === 8 || !a.length);
-  if (!hsEmpty) return null;
-  if (state.focus === "all" && !state.years[8].length && !state.msSkip) return { y: 8, kind: "ms" };
-  return { y: startYear(), kind: "hs", afterMs: state.focus === "all" };
+  if (!state.startFlow && !hsEmpty) return null;
+  const done = (y) => (state.startDone || []).includes(y) || (limited(y) && periodsUsed(y) >= MAX_PERIODS - 1e-9);
+  if (state.focus !== "all") return done(state.focus) ? null : { y: state.focus, kind: "one" };
+  if (!done(8) && !state.msSkip) return { y: 8, kind: "ms" };
+  const y = [9, 10, 11, 12].find((g) => !done(g));
+  return y ? { y, kind: "hs" } : null;
 }
+function startNext(y) { state.startDone = [...new Set([...(state.startDone || []), y])]; render(); }
 function renderGrid() {
   const units = R.P.flatMap((p) => p.units);
   const one = state.focus !== "all", f = state.focus;
@@ -428,14 +434,18 @@ function renderGrid() {
   const verb = (y) => (syStart(y) > SY_NOW ? "will take" : syStart(y) === SY_NOW ? (kid ? "is taking" : "are taking") : "took");
   const youVerb = (y) => (kid ? `${who} ${verb(y)}` : verb(y) === "are taking" ? "you're taking" : `you ${verb(y)}`);
   $("#startHere").hidden = !st;
-  $("#startHere").innerHTML = !st ? "" : st.kind === "ms" ? `<div class="start-card"><div><b>👋 Start here</b>
-      <span>${kid ? `Has ${who}` : "Have you"} taken any high school courses in middle school, like Algebra I or Spanish I? They count as high school credit.</span></div>
-      <button type="button" class="primary" data-add="8:">+ Yes, add them</button>
-      <button type="button" class="link" data-start-skipms>No, skip this</button></div>`
-    : `<div class="start-card"><div><b>${st.afterMs ? `Next: ${esc(GRADE_NAME[startY])}` : "👋 Start here"}</b>
-      <span>Add the classes ${youVerb(startY)} in ${esc(GRADE_NAME[startY])}. Then keep going year by year.</span></div>
-      <button type="button" class="primary" data-add="${startY}:">+ Add ${esc(GRADE_NAME[startY])} courses</button>
-      ${state.guideOpen ? "" : `<button type="button" class="link" data-start-guide>Not sure what to take? Open Pathfinder</button>`}</div>`;
+  const G = (y) => esc(GRADE_NAME[y]), nextY = st && st.y < 12 ? (st.y === 8 ? 9 : st.y + 1) : null;
+  const pf = state.guideOpen ? "" : `<button type="button" class="link" data-start-guide>Not sure what to take? Open Pathfinder</button>`;
+  const msCount = state.years[8].length;
+  $("#startHere").innerHTML = !st ? "" : st.kind === "ms" ? `<div class="start-card"><div><b>👋 Start here · Middle School</b>
+      <span>${msCount ? `${plural(msCount, "course")} added. Add any others ${kid ? `${who} has` : "you've"} taken, or go on to 9th Grade.`
+        : `${kid ? `Has ${who}` : "Have you"} taken any high school courses in middle school, like Algebra I or Spanish I? They count as high school credit.`}</span></div>
+      <button type="button" class="primary" data-add="8:">${msCount ? "+ Add more" : "+ Yes, add them"}</button>
+      <button type="button" class="link" data-start-done="8">${msCount ? "Next: 9th Grade →" : "No, skip to 9th Grade"}</button></div>`
+    : `<div class="start-card"><div><b>${st.kind === "one" ? "👋 Start here" : `Next: ${G(st.y)}`}</b>
+      <span>Add the classes ${youVerb(st.y)} in ${G(st.y)}.${limited(st.y) ? ` <em class="sprog">${fmt(periodsUsed(st.y))} of 8 periods planned</em>` : ""}</span></div>
+      <button type="button" class="primary" data-add="${st.y}:">+ Add ${G(st.y)} courses</button>
+      <span class="slinks">${st.kind === "hs" ? `<button type="button" class="link" data-start-done="${st.y}">${G(st.y)} is done ${nextY ? `→ ${G(nextY)}` : "✓"}</button>` : ""}${pf}</span></div>`;
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
   $("#avatar").textContent = me.trim()[0]?.toUpperCase() || "⋯";
@@ -457,7 +467,7 @@ function renderGrid() {
       load = `<div class="bar" title="${esc(yw.msg || "Full schedule")}"><i style="width:${Math.min(1, yw.cr / 8) * 100}%"></i></div>`;
       now += `<span class="yp ${yw.msg ? "" : "full"}" title="${esc(yw.msg || "Full schedule")}">${fmt(yw.cr)} of 8 periods${yw.msg ? "" : " ✓"}</span>`;
     }
-    return `<div class="ycard ${y === 8 ? "ms" : ""} ${y === startY && !state.years[y].length ? "start" : ""}" data-y="${y}">
+    return `<div class="ycard ${y === 8 ? "ms" : ""} ${y === startY ? (state.years[y].length ? "start nopulse" : "start") : ""}" data-y="${y}">
       <div class="yhead"><div class="yt"><b>${GRADE_NAME[y]}</b>${now}</div>${sub ? `<small>${sub}</small>` : ""}${load}</div>
       <div class="ylist">${here.length ? here.map((u) => `<div class="row-${u.row}" data-row="${u.row}">${cardHTML(u, true)}</div>`).join("")
         : `<div class="empty">${y === 8 ? "e.g. Algebra I, Spanish I, Health" : "Nothing planned yet"}</div>`}</div>
@@ -1335,6 +1345,7 @@ function setupWelcome() {
     wBack = null;
     const added = impApply(); // courses from the school's website, if any; the student fixes years by dragging
     state.onboarded = true;
+    state.startFlow = true; // the Start here card walks this new plan year by year
     if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
     syncHeader(); render();
@@ -1513,7 +1524,7 @@ function init() {
     if (a) { const [y, b] = a.dataset.add.split(":"); openPicker(+y, b); }
     if (r) { const [y, u] = r.dataset.rm.split(":"); state.years[y] = state.years[y].filter((x) => x.uid !== u); render(); }
     if (e.target.closest("[data-start-guide]")) setGuide(true, "next");
-    if (e.target.closest("[data-start-skipms]")) { state.msSkip = true; render(); }
+    const sd = e.target.closest("[data-start-done]"); if (sd) startNext(+sd.dataset.startDone);
     const ed = e.target.closest("[data-edit]");
     if (ed) { const [y, u] = ed.dataset.edit.split(":"); openEdit(+y, u); }
   });
