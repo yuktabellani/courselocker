@@ -161,6 +161,13 @@ keep serving the old copy.
   course instead. Custom cards have ✎ (`openEdit`/`setupEdit`, `#editDlg`) to fix the name, credits or subject, with the
   same suggestions ("Use …" swaps in the catalog course).
 
+## Accessibility
+WCAG 2.2 AA, checked with axe-core on the landing page, welcome page, plan, Add course picker, Pathfinder and the AI
+chat (computer and phone): no violations as of Dec 2026. Keep text at 4.5:1 or more: `--muted`/`--faint` were darkened
+for this, and course cards use `--ct` (a darker subject color) for the subject text where `--c` is too light. Every
+form control needs a label (`aria-label` where there's no visible one). Courses move only by dragging; the owner chose
+not to add a non-drag "Move to" control (WCAG 2.5.7), so removing and re-adding is the alternative.
+
 ## Rules taken from the FISD guides (don't change without a source)
 - 26 credits on the Distinguished plan: Eng 4, Math 4 (Alg I, Geometry, Alg II), Sci 4 (Biology +
   Chem/IPC/Physics), SS 4 (WG, WH, USH, Gov ½, Econ ½), WL 2 (same language), FA 1, PE 1,
