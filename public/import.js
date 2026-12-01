@@ -155,7 +155,6 @@ function impRender() {
   const start = impStart(), missed = impMissed;
   const box = $("#impReview");
   if (!impRows.length) { box.innerHTML = ""; return; }
-  const on = impRows.filter((r) => r.on).length;
   box.innerHTML = `
     <div class="imphead"><b>${impRows.length} course${impRows.length > 1 ? "s" : ""} to add.</b> Check the grade for each. Untick anything that isn't right.</div>
     <div class="implist">${impRows.map((r, i) => {
@@ -170,8 +169,7 @@ function impRender() {
         </select></div>`;
     }).join("")}</div>
     ${missed.length ? `<details class="impmiss"><summary>${missed.length} line${missed.length > 1 ? "s" : ""} we couldn't match</summary>
-      <div class="hint">Add these with the course search after you start.</div><ul>${missed.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
-    <div class="hint">${on} will be added to your plan. Wrong year? After you continue, drag the course card to the right one.</div>`;
+      <div class="hint">Add these with the course search after you start.</div><ul>${missed.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}`;
 }
 /** Called when the welcome form is submitted: adds every ticked course to the plan. A course whose grade the file
  *  didn't give goes in its usual grade; one whose year is full goes in the nearest year with room. Returns how many
