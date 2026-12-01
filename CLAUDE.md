@@ -19,6 +19,15 @@ load only for students already signed in with publik. Never serve
 Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `PUBLIK_APP_TOKEN`, `PUBLIK_INSTALL_SECRET`) live only in
 Vercel's environment / `.env.local`. Local preview: `npm run dev` (`dev.js` runs the same handlers).
 
+## Keep the landing page mock-up in sync (owner's standing rule)
+The landing page (`lib/landing.js`, `PHONE` and its `.ph-*` / `.pc` styles) shows a phone mock-up of the planner.
+**Whenever a change affects the planner's look and feel** (layout, colors, type, buttons, the header, the sidebar boxes,
+course cards, wording shown on the plan screen), update the mock-up in the same change, without being asked, so it
+matches what a student sees on a phone. Check it by rendering `landingPage()` and comparing it with a phone-size
+screenshot of the planner, and show the owner both before pushing. Use real catalog course names and the app's own
+colors (e.g. `--ct` subject text, `--muted`). Welcome page, Pathfinder and chat changes don't need a mock-up change
+unless they show on the plan screen.
+
 ## Architecture
 
 Scripts load in this order: `courses.js` → `interests.js` → `import.js` → `app.js` (all in `public/`).
