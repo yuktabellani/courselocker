@@ -1140,7 +1140,7 @@ function renderKids() {
     <label class="wkf"><span>First name *</span><input placeholder="First name" maxlength="60" value="${esc(k.name)}"></label>
     <label class="wkf"><span>Grade now *</span><select data-k="grad"><option value="">Choose</option>${gradeOpts()}</select></label>
     <label class="wkf"><span>In GT?</span><select data-k="gt"><option value="">Not sure</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-    ${wKids.length > 1 ? `<button type="button" class="wkx" data-wkx="${i}" aria-label="Remove child ${i + 1}">✕</button>` : "<span></span>"}
+    ${wKids.length > 1 ? `<button type="button" class="wkx" data-wkx="${i}" aria-label="Remove child ${i + 1}">✕</button>` : `<span class="wkx" aria-hidden="true"></span>`}
   </div>`).join("");
   document.querySelectorAll("#wKids .wkid").forEach((row, i) => {
     row.querySelector("[data-k=grad]").value = wKids[i].grad ? String(wKids[i].grad) : "";
