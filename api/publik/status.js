@@ -10,5 +10,5 @@ export async function GET(request) {
   if (!user) return withCookies(json({ state: "signed_out" }));
   const s = await ensureUser(user.id);
   return withCookies(json(s.state === "sign_in" ? { state: s.state, claimUrl: s.claimUrl }
-    : s.state === "unreachable" ? { state: s.state, message: s.message } : { state: s.state }));
+    : s.state === "unreachable" ? { state: s.state, message: String(s.message ?? "").replace(/\bpublik\b(?!\.)/g, "Publik") } : { state: s.state }));
 }

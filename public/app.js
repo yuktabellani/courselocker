@@ -1566,7 +1566,7 @@ function renderPublikGate() {
   const log = $("#chatLog");
   if (publik.state === "checking") { log.innerHTML = `<div class="chat-start"><p>One moment…</p></div>`; return; }
   if (publik.state === "unreachable") {
-    log.innerHTML = `<div class="chat-start"><p>${esc(publik.message || "publik is not reachable right now.")}</p>
+    log.innerHTML = `<div class="chat-start"><p>${esc(publik.message || "Publik is not reachable right now.")}</p>
       <button type="button" class="primary" data-publik-retry>Try again</button></div>`;
     return;
   }
@@ -1574,7 +1574,7 @@ function renderPublikGate() {
   const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
   log.innerHTML = `<div class="chat-start publik-gate">
     <h3>Unlock the AI assistant</h3>
-    <p><b>CourseLocker is free.</b> AI use is paid through <b>publik</b>, which makes AI much cheaper.</p>
+    <p><b>CourseLocker is free.</b> AI use is paid through <b>Publik</b>, which powers open-source apps like CourseLocker with low-cost AI credits.</p>
     <div class="publik-price">
       <div class="pp-big">Free for 7 days</div>
       <div class="pp-then">then $8/month · cancel anytime</div>
@@ -1582,12 +1582,12 @@ function renderPublikGate() {
     </div>
     <ul class="publik-why">
       <li><b aria-hidden="true">✓</b> Ask what to take next year, about GPA, summer school and more</li>
-      <li><b aria-hidden="true">✓</b> One publik account works in every publik app</li>
+      <li><b aria-hidden="true">✓</b> Use the same credits in other open-source apps on Publik, and drop paid AI subscriptions</li>
       <li><b aria-hidden="true">✓</b> Takes a minute, then you're back here</li>
     </ul>
-    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Continue with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
-    <p class="publik-fine">Free week is for people new to publik and needs a card. No charge for 7 days.</p>
-    ${publik.waiting ? `<p class="publik-note">⏳ Finish on the publik page. Your chat opens here when you're done.</p>` : ""}
+    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Continue with Publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
+    <p class="publik-fine">Free week is for people new to Publik and needs a card. No charge for 7 days.</p>
+    ${publik.waiting ? `<p class="publik-note">⏳ Finish on the Publik page. Your chat opens here when you're done.</p>` : ""}
     <p class="publik-skip">Not now? Close this. Your plan works without it.</p>
   </div>`;
 }
