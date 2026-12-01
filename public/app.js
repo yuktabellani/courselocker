@@ -718,11 +718,10 @@ function renderCoachCard() {
   }
   document.querySelector(`${isSummer(s.y) ? ".ysummer" : ".ycard"}[data-y="${s.y}"]`)?.classList.add("coach-on");
   $("#coach").innerHTML = `<div class="coach">
-    <div class="ch"><b>Next step</b><span>${(() => { const n = steps.filter((x) => x.y === s.y).length, g = isSummer(s.y) ? "this summer" : GRADE_NAME[s.y]; const opt = f === 8 || (f !== "all" && isSummer(f)); return n === 1 ? `Last ${opt ? "idea" : "step"} for ${g}` : `${n} ${opt ? "ideas" : "steps left"} for ${g}`; })()}</span></div>
+    <div class="ch"><span>${(() => { const n = steps.filter((x) => x.y === s.y).length, g = isSummer(s.y) ? "this summer" : GRADE_NAME[s.y]; const opt = f === 8 || (f !== "all" && isSummer(f)); return n === 1 ? `Last ${opt ? "idea" : "step"} for ${g}` : `${n} ${opt ? "ideas" : "steps left"} for ${g}`; })()}</span></div>
     <div class="ct">${esc(s.title)} for ${s.y === 8 ? "middle school" : `${isSummer(s.y) ? "the " : ""}${esc(GRADE_NAME[s.y].toLowerCase())}`}</div>
-    <div class="cw">${esc(s.why)}</div>
     ${s.cats ? `<div class="ccats">${s.cats.map((c) => `<button class="ccat ${c.req ? "req" : ""}" data-cmore="${s.y}:${c.b}:${c.lv || ""}:${c.q || ""}"><b>${esc(c.label)}</b><span>${esc(c.sub)}</span></button>`).join("")}</div>
-      ${s.opts.length ? `<div class="cw">Quick picks:</div>` : ""}` : ""}
+` : ""}
     ${s.opts.length ? `<div class="copts">${s.opts.map((c) => `<button class="rc" data-cadd="${c.id}:${s.y}" title="Add ${esc(c.name)}${c.note ? " · " + esc(c.note) : ""}">${esc(c.name)}</button>`).join("")}</div>`
       : !fits(s.y, 0.5) ? `<div class="cw">${GRADE_NAME[s.y]} has no open periods. Remove a course there to make room.</div>` : ""}
     <div class="cfoot"><button data-cmore="${s.y}:${s.bucket}">${(() => { const l = R.reqs.find((r) => r.k === s.bucket && r.k !== "elective")?.label;
