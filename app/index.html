@@ -72,7 +72,11 @@
 
   /* ---------- summary tiles ---------- */
   .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tiles .tile{grid-column:1/-1}
+  .tiles .rnote{grid-column:1/-1}
+  .tile.mini{flex-direction:column;align-items:stretch;gap:6px;padding:12px}
+  .thead{display:flex;align-items:center;gap:10px;min-width:0}
+  .thead .val{font-size:14px;line-height:1.2}
+  .tile.mini .ring{width:48px;height:48px}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-width:0;box-shadow:var(--shadow)}
   .tile .stat{margin-left:auto;text-align:right;padding-left:12px;border-left:1px solid var(--line)}
   .tile .stat .big{font-size:20px;color:var(--ap)}
@@ -82,22 +86,19 @@
   .tile .val{font-weight:650}
   .tile .sub{font-size:12px;color:var(--muted);margin-top:2px}
   .tile.ap .big{color:var(--ap)}
-  .aptile{align-items:flex-start}
-  .apnum{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--ap);background:var(--apbg);font-variant-numeric:tabular-nums}
+  .apnum{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:800;color:var(--ap);background:var(--apbg);font-variant-numeric:tabular-nums}
   .aptile.lv3 .apnum,.aptile.lv4 .apnum{background:var(--grad);color:#fff}
-  .apbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-  .apbody .val{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .rchip{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);letter-spacing:.01em}
+  .rchip{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);letter-spacing:.01em}
   .lv1 .rchip{background:var(--brand2);color:var(--brand)}
   .lv2 .rchip{background:var(--apbg);color:var(--ap)}
   .lv3 .rchip,.lv4 .rchip{background:var(--ap);color:#fff}
-  .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:220px}
+  .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
   .meter i{height:7px;border-radius:4px;background:var(--line)}
   .meter i.on{background:var(--grad)}
   .lv4 .meter i.on{background:var(--ap)}
-  .apbody .sub{margin-top:0}
-  .apbody .sub b{color:var(--ink)}
-  .rnote{font-size:11px;color:var(--faint)}
+  .tile.mini .sub{margin-top:0}
+  .aptile .sub b{color:var(--ink)}
+  .rnote{font-size:11px;color:var(--faint);margin-top:-2px}
   .tile details{font-size:12px;margin-top:3px}
   .tile summary{cursor:pointer;color:var(--brand)}
   .tile ul{margin:4px 0 0;padding-left:16px;max-height:140px;overflow:auto}
@@ -816,6 +817,6 @@
 <script src="courses.js?v=15"></script>
 <script src="interests.js?v=7"></script>
 <script src="import.js?v=8"></script>
-<script src="app.js?v=89"></script>
+<script src="app.js?v=92"></script>
 </body>
 </html>

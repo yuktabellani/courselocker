@@ -477,28 +477,25 @@ function renderTiles() {
   const ap = apList(), apCr = ap.reduce((s, x) => s + x.cr, 0);
   const lv = RIGOR.filter((r) => ap.length >= r.min).pop(), next = RIGOR.find((r) => r.min > ap.length);
   $("#tiles").innerHTML = `
-    <div class="tile main">${ringSVG(R.total / R.totalNeed, gradDone)}
-      <div><div class="val">Credits planned</div>
-      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go on the ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div></div>
-    <div class="tile aptile lv${lv.step}">
-      <div class="apnum" aria-hidden="true">${ap.length}</div>
-      <div class="apbody">
-        <div class="val">AP courses <span class="rchip">${lv.name}</span></div>
-        <div class="meter" role="img" aria-label="Rigor: ${lv.name}, step ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
-        <div class="sub">${ap.length ? `${plural(apCr, "AP credit")} · ` : ""}${next ? `${plural(next.min - ap.length, "more AP course")} for <b>${next.name}</b>` : "🏆 Top of the scale"}</div>
-        ${ap.length ? `<details><summary>See the list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}
-        <div class="rnote">Names follow the rigor rating counselors give colleges; counts are typical for selective colleges. Colleges judge rigor against what your school offers, so this is a guide, not an official rating.</div>
-      </div></div>`;
+    <div class="tile mini">
+      <div class="thead">${ringSVG(R.total / R.totalNeed, gradDone)}<div class="val">Credits planned</div></div>
+      <div class="sub">${gradDone ? "🎉 Meets every requirement!" : `${plural(Math.max(0, R.totalNeed - R.total), "credit")} to go · ${state.program === "DLA" ? "Distinguished" : "Foundation"} plan`}</div></div>
+    <div class="tile mini aptile lv${lv.step}">
+      <div class="thead"><div class="apnum" aria-hidden="true">${ap.length}</div><div><div class="val">AP courses</div><span class="rchip">${lv.name}</span></div></div>
+      <div class="meter" role="img" aria-label="AP rigor: ${lv.name}, step ${lv.step} of 4">${[1, 2, 3, 4].map((i) => `<i class="${ap.length && i <= lv.step ? "on" : ""}"></i>`).join("")}</div>
+      <div class="sub">${next ? `${plural(next.min - ap.length, "more AP")} for <b>${next.name}</b>` : "🏆 Top of the scale"}</div>
+      ${ap.length ? `<details><summary>See the list</summary><ul>${ap.map((x) => `<li>${esc(x.n)} <small>(${yShort(x.y)})</small></li>`).join("")}</ul></details>` : ""}</div>
+    <div class="rnote">AP rigor uses the scale counselors send colleges on the Common App. Colleges compare you with what your school offers, so it's a guide, not an official rating.</div>`;
 }
-/** AP rigor levels by number of AP courses planned (including the AP inside GT American Studies). CourseLocker's own guide:
- *  the names are the Common App counselor's course-rigor terms (Demanding / Very demanding / Most demanding); the counts follow
- *  commonly cited ranges (about 4–8 APs for top-100 colleges, 7–12 for the most selective; admitted averages near 5–6). */
+/** AP rigor levels by number of AP courses planned (including the AP inside GT American Studies). CourseLocker's own guide.
+ *  Names: the Common App School Report's course-rigor scale (Average / Demanding / Very demanding / Most demanding).
+ *  Cut-offs: first-year college GPA gains level off after about 5 college-level courses (UNC-Chapel Hill study); guides put
+ *  competitive applicants at about 5–8 APs (admitted averages near 5–6) and the most selective colleges at about 8–12. */
 const RIGOR = [
-  { min: 0, step: 0, name: "No AP yet" },
-  { min: 1, step: 1, name: "Building rigor" },
-  { min: 4, step: 2, name: "Demanding" },
-  { min: 7, step: 3, name: "Very demanding" },
-  { min: 10, step: 4, name: "Most demanding" },
+  { min: 0, step: 1, name: "Average" },
+  { min: 3, step: 2, name: "Demanding" },
+  { min: 6, step: 3, name: "Very demanding" },
+  { min: 9, step: 4, name: "Most demanding" },
 ];
 
 function renderLower() {
