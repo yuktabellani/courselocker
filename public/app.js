@@ -429,9 +429,9 @@ function renderGrid() {
   const youVerb = (y) => (kid ? `${who} ${verb(y)}` : verb(y) === "are taking" ? "you're taking" : `you ${verb(y)}`);
   $("#startHere").hidden = !st;
   $("#startHere").innerHTML = !st ? "" : st.kind === "ms" ? `<div class="start-card"><div><b>👋 Start here</b>
-      <span>First, add any high school courses ${kid ? `${who} has` : "you've"} taken in middle school, like Algebra I or Spanish I. They count as high school credit.</span></div>
-      <button type="button" class="primary" data-add="8:">+ Add middle school courses</button>
-      <button type="button" class="link" data-start-skipms>${kid ? `${who} hasn't taken any` : "I haven't taken any"}</button></div>`
+      <span>${kid ? `Has ${who}` : "Have you"} taken any high school courses in middle school, like Algebra I or Spanish I? They count as high school credit.</span></div>
+      <button type="button" class="primary" data-add="8:">+ Yes, add them</button>
+      <button type="button" class="link" data-start-skipms>No, skip this</button></div>`
     : `<div class="start-card"><div><b>${st.afterMs ? `Next: ${esc(GRADE_NAME[startY])}` : "👋 Start here"}</b>
       <span>Add the classes ${youVerb(startY)} in ${esc(GRADE_NAME[startY])}. Then keep going year by year.</span></div>
       <button type="button" class="primary" data-add="${startY}:">+ Add ${esc(GRADE_NAME[startY])} courses</button>

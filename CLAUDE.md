@@ -98,8 +98,8 @@ keep serving the old copy.
   `reqs, total, E (endorsements), eocs, yearWarn, got/need, bestLang`, and per course
   `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
 - **Start here** (`#startHere`, `startStep()` in `renderGrid`): while high school (9th–12th and summers) is empty, a card
-  above the columns, one step at a time. Full plan: first "add any high school courses taken in middle school"
-  (+ Add middle school courses, or "… hasn't taken any", which sets `state.msSkip`); then "Next: {grade}" with one big
+  above the columns, one step at a time. Full plan: first "Has … taken any high school courses in middle school?"
+  (+ Yes, add them → the Middle School picker, or "No, skip this", which sets `state.msSkip`); then "Next: {grade}" with one big
   "+ Add {grade} courses" button for `startYear()` (the focused year, else the current grade, 9th at the earliest).
   One-year plans skip the middle school step. The step's year has a solid, pulsing Add course button. The plan-screen
   mock-up on the landing page shows a filled plan, so this card doesn't appear there. After the welcome page the window scrolls to the top; on
