@@ -441,11 +441,11 @@ function renderGrid() {
       <span>${msCount ? `${plural(msCount, "course")} added. Add any others ${kid ? `${who} has` : "you've"} taken, or go on to 9th Grade.`
         : `${kid ? `Has ${who}` : "Have you"} taken any high school courses in middle school, like Algebra I or Spanish I? They count as high school credit.`}</span></div>
       <button type="button" class="primary" data-add="8:">${msCount ? "+ Add more" : "+ Yes, add them"}</button>
-      <button type="button" class="link" data-start-done="8">${msCount ? "Next: 9th Grade →" : "No, skip to 9th Grade"}</button></div>`
-    : `<div class="start-card"><div><b>${st.kind === "one" ? "👋 Start here" : `Next: ${G(st.y)}`}</b>
-      <span>Add the classes ${youVerb(st.y)} in ${G(st.y)}.${limited(st.y) ? ` <em class="sprog">${fmt(periodsUsed(st.y))} of 8 periods planned</em>` : ""}</span></div>
-      <button type="button" class="primary" data-add="${st.y}:">+ Add ${G(st.y)} courses</button>
-      <span class="slinks">${st.kind === "hs" ? `<button type="button" class="link" data-start-done="${st.y}">${G(st.y)} is done ${nextY ? `→ ${G(nextY)}` : "✓"}</button>` : ""}${pf}</span></div>`;
+      <button type="button" class="link" data-start-done="8">${msCount ? "Done → 9th Grade" : "No, skip to 9th Grade"}</button></div>`
+    : `<div class="start-card"><div><b>${st.kind === "one" ? `👋 Start here · ${G(st.y)}` : `Next: ${G(st.y)}`}</b>
+      <span>Add the classes ${youVerb(st.y)}.${limited(st.y) ? ` <em class="sprog">${fmt(periodsUsed(st.y))} of 8 periods planned</em>` : ""}</span></div>
+      <button type="button" class="primary" data-add="${st.y}:">+ Add courses</button>
+      <span class="slinks">${st.kind === "hs" ? `<button type="button" class="link" data-start-done="${st.y}">${nextY ? `Done → ${G(nextY)}` : "Done ✓"}</button>` : ""}${pf}</span></div>`;
   $("#hdrSub").textContent = [isParent() ? "" : state.name, `Class of ${state.start + 4}`].filter(Boolean).join(" · ");
   const me = (isParent() ? state.parent : state.name) || HOSTED?.name || "";
   $("#avatar").textContent = me.trim()[0]?.toUpperCase() || "⋯";

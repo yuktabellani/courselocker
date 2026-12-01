@@ -99,8 +99,8 @@ keep serving the old copy.
   `p.units[].row` (the requirement each unit counts toward) and `p.warn`.
 - **Start here** (`#startHere`, `startStep()`/`startNext()` in `renderGrid`): walks a new plan year by year, the same
   way at every grade. Middle School first ("Has … taken any high school courses in middle school?" → + Yes, add them /
-  No, skip to 9th Grade; with courses: + Add more / Next: 9th Grade →), then "Next: 9th Grade", 10th, 11th, 12th, each
-  with "N of 8 periods planned", "+ Add {grade} courses" and "{grade} is done → {next}". A year is done when its 8 periods
+  No, skip to 9th Grade; with courses: + Add more / Done → 9th Grade), then "Next: 9th Grade", 10th, 11th, 12th: the
+  grade is named once, in the title; the card says "N of 8 periods planned", "+ Add courses" and "Done → {next grade}". A year is done when its 8 periods
   are full or the student taps done (`state.startDone`). One-year plans show only their year. New plans set
   `state.startFlow` on the welcome page; older plans see the card only while high school is empty. The step's year has a
   solid Add course button (pulsing while empty). The landing mock-up shows a filled plan, so the card isn't in it.
