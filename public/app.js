@@ -1574,14 +1574,19 @@ function renderPublikGate() {
   const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
   log.innerHTML = `<div class="chat-start publik-gate">
     <h3>Unlock the AI assistant</h3>
-    <p>CourseLocker is free. Every AI answer costs money to run, so the assistant uses <b>publik</b>: AI at a fraction of the usual price.</p>
+    <p>CourseLocker is free. AI costs money each time it answers, so the assistant runs on <b>publik</b>, which makes AI much cheaper.</p>
+    <div class="publik-price">
+      <div class="pp-big">Free for 7 days</div>
+      <div class="pp-then">then $8/month · cancel anytime</div>
+      <div class="pp-vs">Most AI apps cost about $23/month</div>
+    </div>
     <ul class="publik-why">
-      <li><span aria-hidden="true">🎁</span><div><b>New to publik? Free for 7 days.</b> Then $8 a month. Cancel anytime.</div></li>
-      <li><span aria-hidden="true">💸</span><div><b>Much cheaper AI.</b> $8 a month covers plenty of planning questions. Most AI apps cost around $23.</div></li>
-      <li><span aria-hidden="true">🔁</span><div><b>One account, many apps.</b> Works in every publik app, not just this one.</div></li>
+      <li><b aria-hidden="true">✓</b> Ask what to take next year, about GPA, summer school and more</li>
+      <li><b aria-hidden="true">✓</b> One publik account works in every publik app</li>
+      <li><b aria-hidden="true">✓</b> Takes a minute, then you're back here</li>
     </ul>
     ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Continue with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
-    <p class="publik-fine">The free week needs a card. You won't be charged for 7 days.</p>
+    <p class="publik-fine">Free week is for people new to publik and needs a card. No charge for 7 days.</p>
     ${publik.waiting ? `<p class="publik-note">⏳ Finish on the publik page. Your chat opens here when you're done.</p>` : ""}
     <p class="publik-skip">Not now? Close this. Your plan works without it.</p>
   </div>`;
