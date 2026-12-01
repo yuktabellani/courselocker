@@ -1164,6 +1164,11 @@ function renderKids() {
     row.querySelector("[data-k=gt]").value = wKids[i].gt || "";
   });
 }
+// After a failed Continue: once every highlighted field is filled, drop the messages under them and by the button
+function welcomeOk() {
+  if (!document.querySelector("#wForm .need")) { $("#wGoErr").hidden = true; $("#wKidsErr").hidden = true; }
+  else if (!document.querySelector("#wKids .need")) $("#wKidsErr").hidden = true;
+}
 // the welcome page's wording: for the student ("you") or about a child ("Ava")
 function welcomeWords() {
   const forKid = wMode === "child" || wWho === "child";
@@ -1197,7 +1202,8 @@ function showWelcome(mode = "new", back = null) {
   wKids = [{ name: "", grad: null, gt: null }];
   wGt = state.gt || null;
   renderKids();
-  $("#wWhoErr").hidden = $("#wKidsErr").hidden = true;
+  $("#wWhoErr").hidden = $("#wKidsErr").hidden = $("#wGoErr").hidden = true;
+  document.querySelectorAll("#wForm .need").forEach((el) => el.classList.remove("need", "flash-err"));
   $("#wYou").value = (state.who === "child" ? state.parent : state.name) || HOSTED?.name || "";
   $("#wName").value = wMode === "child" ? state.name || "" : "";
   $("#wIsd").value = "FISD"; // the only district the planner supports
@@ -1229,12 +1235,12 @@ function setupWelcome() {
   $("#wGrad").innerHTML = gradeOpts();
   $("#wWho").onclick = (e) => {
     const b = e.target.closest("[data-who]"); if (!b) return;
-    wWho = b.dataset.who; $("#wWhoErr").hidden = true;
+    wWho = b.dataset.who; $("#wWhoErr").hidden = true; $("#wWho").classList.remove("need", "flash-err"); welcomeOk();
     welcomeWords();
     (wWho === "child" ? $("#wKids input") : $("#wGrad")).focus();
   };
-  $("#wKids").oninput = () => { readKids(); $("#wKidsErr").hidden = true; welcomeWords(); };
-  $("#wKids").onchange = (e) => { readKids(); if (e.target.value) e.target.classList.remove("need"); };
+  $("#wKids").oninput = (e) => { readKids(); if (e.target.value.trim()) e.target.classList.remove("need", "flash-err"); welcomeOk(); welcomeWords(); };
+  $("#wKids").onchange = (e) => { readKids(); if (e.target.value) e.target.classList.remove("need", "flash-err"); welcomeOk(); };
   $("#wKids").onclick = (e) => { const x = e.target.closest("[data-wkx]"); if (!x) return; readKids(); wKids.splice(+x.dataset.wkx, 1); renderKids(); welcomeWords(); };
   $("#wKidAdd").onclick = () => { readKids(); wKids.push({ name: "", grad: null, gt: null }); renderKids(); welcomeWords(); [...document.querySelectorAll("#wKids input")].pop().focus(); };
   $("#wCancel").onclick = () => {
@@ -1265,28 +1271,42 @@ function setupWelcome() {
     wScope = b.dataset.scope; renderScope();
     if (wScope === "one") { state.start = +$("#wGrad").value - 4; $("#wOne").value = String(gradeNow()); $("#wOne").focus(); }
   };
-  $("#wName").oninput = () => { $("#wNameErr").hidden = true; welcomeWords(); };
-  $("#wYou").oninput = () => { $("#wYouErr").hidden = true; };
+  $("#wName").oninput = () => { $("#wNameErr").hidden = true; $("#wName").classList.remove("need", "flash-err"); welcomeOk(); welcomeWords(); };
+  $("#wYou").oninput = () => { $("#wYouErr").hidden = true; $("#wYou").classList.remove("need", "flash-err"); welcomeOk(); };
   $("#wForm").onsubmit = (e) => {
     e.preventDefault();
     const you = $("#wYou").value.trim();
-    if (wMode === "new" && !you) { $("#wYouErr").hidden = false; return $("#wYou").focus(); }
-    if (wMode === "new" && !wWho) { $("#wWhoErr").hidden = false; return $("#wWho button").focus(); }
     const many = wMode === "new" && wWho === "child";
     if (many) readKids();
     const kids = many ? wKids.map((k) => ({ name: k.name.trim(), grad: k.grad, gt: k.gt })) : [];
-    const name = many ? kids[0].name : wMode === "child" ? $("#wName").value.trim() : you;
-    const grad = many ? kids[0].grad : +$("#wGrad").value;
-    if (many && kids.some((k) => !k.name)) { $("#wKidsErr").textContent = "Enter each child's first name."; $("#wKidsErr").hidden = false; return [...document.querySelectorAll("#wKids input")].find((i) => !i.value.trim()).focus(); }
-    if (many && kids.some((k) => !k.grad)) {
-      $("#wKidsErr").textContent = "Choose each child's grade now.";
-      $("#wKidsErr").hidden = false;
-      document.querySelectorAll("#wKids [data-k=grad]").forEach((s) => s.classList.toggle("need", !s.value));
-      return document.querySelector("#wKids [data-k=grad].need").focus();
+    const name = many ? kids[0]?.name : wMode === "child" ? $("#wName").value.trim() : you;
+    const grad = many ? kids[0]?.grad : +$("#wGrad").value;
+    // Check every required field at once and flash all the empty ones (not one at a time)
+    const missing = [];
+    if (wMode === "new" && !you) { missing.push($("#wYou")); $("#wYouErr").hidden = false; }
+    if (wMode === "new" && !wWho) { missing.push($("#wWho")); $("#wWhoErr").hidden = false; }
+    if (many) {
+      document.querySelectorAll("#wKids .wkid").forEach((row) => {
+        const n = row.querySelector("input"), g = row.querySelector("[data-k=grad]");
+        if (!n.value.trim()) missing.push(n);
+        if (!g.value) missing.push(g);
+      });
+      const noName = kids.some((k) => !k.name), noGrade = kids.some((k) => !k.grad);
+      $("#wKidsErr").textContent = noName && noGrade ? "Enter each child's first name and grade now." : noName ? "Enter each child's first name." : "Choose each child's grade now.";
+      $("#wKidsErr").hidden = !noName && !noGrade;
     }
-    $("#wNameErr").hidden = wMode !== "child" || !!name;
+    if (wMode === "child" && !name) { missing.push($("#wName")); $("#wNameErr").hidden = false; }
     $("#wIntErr").hidden = true; // interests are optional
-    if (!name) return $("#wName").focus();
+    if (missing.length) {
+      document.querySelectorAll("#wForm .need").forEach((el) => el.classList.remove("need", "flash-err"));
+      missing.forEach((el) => { el.classList.add("need"); void el.offsetWidth; el.classList.add("flash-err"); });
+      $("#wGoErr").textContent = missing.length === 1 ? "Please fill in the highlighted field." : `Please fill in the ${missing.length} highlighted fields.`;
+      $("#wGoErr").hidden = false;
+      missing[0].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      (missing[0].matches("input, select") ? missing[0] : missing[0].querySelector("button")).focus({ preventScroll: true });
+      return;
+    }
+    $("#wGoErr").hidden = true;
     const ints = INTERESTS.filter((i) => wPicked.has(i.key));
     state.gt = many ? kids[0].gt : wGt;
     if (!state.gt) delete state.gt;
