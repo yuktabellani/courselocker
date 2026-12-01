@@ -25,8 +25,8 @@
     <li><b>Your plan:</b> what you enter in the planner: your name, graduation year, interests and courses. A parent
       planning for their children also saves each child's first name, graduation year, interests and courses, in the
       parent's own account.</li>
-    <li><b>Usage counts:</b> when you open the planner, and roughly every 30 minutes while you use it, the app
-      tells publik (below) that it's in use. That's how the app counts its users.</li>
+    <li><b>Usage counts:</b> if you've signed in with publik for the AI assistant, then when you open the planner, and
+      roughly every 30 minutes while you use it, the app tells publik (below) that it's in use. That's how the app counts its users.</li>
   </ul>
 
   <h2>Where it's kept</h2>
@@ -34,15 +34,13 @@
     <li><b>Supabase</b> stores your account (name and email) and your plan. Only you can read or change your plan.</li>
     <li><b>Vercel</b> hosts the website. Like most websites, it keeps short-lived technical logs (for example,
       IP addresses) to run and protect the site.</li>
-    <li><b>publik</b> (publikhq.com) runs the "Sign in with publik" step and the usage counts. We don't send publik
+    <li><b>publik</b> (publikhq.com) runs the AI assistant, its "Sign in with publik" step (only asked for when you open the assistant) and the usage counts. We don't send publik
       your Google email or name; it gets a random ID for your install, plus whatever you share with publik yourself.</li>
   </ul>
 
   <h2>Importing courses you've taken</h2>
-  <p>On the welcome page you can upload a course history or transcript. PDFs, CSV and text files are read inside
-    your browser and not uploaded. A <b>screenshot or scanned PDF</b> is sent to an AI model through publik so it
-    can list the course names; the AI is told to leave out names, ID numbers and grades. We don't keep the image.
-    If you'd rather not send an image, paste the text instead.</p>
+  <p>On the welcome page you can upload a course history or transcript (PDF, CSV or text), or paste its text. It's
+    read inside your browser and not uploaded; no AI is used.</p>
 
   <h2>The planning assistant (💬 Ask)</h2>
   <p>If you use the assistant, your questions, its answers in that conversation, and a summary of your plan (graduation

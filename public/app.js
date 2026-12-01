@@ -1248,8 +1248,7 @@ function setupWelcome() {
     if (many) state.others = [...(state.others || []), ...kids.slice(1).map((k) => Object.assign(fresh(), { pid: uid(), name: k.name, start: k.grad - 4, parent: you }))];
     if (state.who === "self") delete state.others;
     wBack = null;
-    const added = impApply(); // courses from the school's website, if any; a message when a grade is missing
-    if (typeof added === "string") { $("#wImpErr").textContent = added; $("#wImpErr").hidden = false; return $("#impReview select.need")?.focus(); }
+    const added = impApply(); // courses from the school's website, if any; the student fixes years by dragging
     state.onboarded = true;
     if (ints.length) state.endorse = ints[0].endorse; // kept for the requirement engine; not shown
     $("#welcome").hidden = true;
@@ -1532,7 +1531,54 @@ function init() {
 // ---------- AI planning assistant (Ask AI) ----------
 // The conversation lives only in this page; each question sends the recent messages and a text summary of the plan
 // to /api/chat (the AI runs through the student's publik account). [[add:id:year]] in a reply becomes an Add button.
+// The rest of the app needs only Google sign-in. Sign in with publik is asked for here, the first time the student
+// opens the assistant: GET /api/publik/status gives this student's publik sign-in link, then the page polls until done.
 let chatMsgs = [], chatBusy = false;
+let publik = { state: HOSTED?.publik ? "claimed" : "unknown", claimUrl: null, message: null, waiting: false, timer: 0 };
+async function publikCheck() {
+  const r = await fetch("/api/publik/status", { credentials: "same-origin", cache: "no-store" }).then((x) => x.json()).catch(() => null);
+  if (!r) return { state: "unreachable", message: "Couldn't reach the planner. Check your connection and try again." };
+  return r;
+}
+/** Opening the assistant: make sure the student is signed in with publik, else show the sign-in step in the panel. */
+async function publikGate() {
+  if (!HOSTED || publik.state === "claimed") return renderChat();
+  publik.state = "checking"; renderChat();
+  const r = await publikCheck();
+  if (r.state === "signed_out") return location.reload();
+  publik = { ...publik, state: r.state, claimUrl: r.claimUrl ?? null, message: r.message ?? null };
+  renderChat();
+  if (publik.state === "claimed") $("#chatIn").focus();
+}
+function publikWait() {
+  clearTimeout(publik.timer);
+  publik.waiting = true; renderChat();
+  const end = Date.now() + 10 * 60_000;
+  const tick = async () => {
+    const r = await publikCheck();
+    if (r.state === "claimed") { publik = { ...publik, state: "claimed", waiting: false }; renderChat(); return $("#chatIn").focus(); }
+    if (Date.now() < end && publik.state !== "claimed") publik.timer = setTimeout(tick, 3000);
+    else { publik.waiting = false; renderChat(); }
+  };
+  publik.timer = setTimeout(tick, 3000);
+}
+function renderPublikGate() {
+  const log = $("#chatLog");
+  if (publik.state === "checking") { log.innerHTML = `<div class="chat-start"><p>One moment…</p></div>`; return; }
+  if (publik.state === "unreachable") {
+    log.innerHTML = `<div class="chat-start"><p>${esc(publik.message || "publik is not reachable right now.")}</p>
+      <button type="button" class="primary" data-publik-retry>Try again</button></div>`;
+    return;
+  }
+  const back = new URL("/?chat=1", location.href).href;
+  const href = publik.claimUrl ? publik.claimUrl + (publik.claimUrl.includes("?") ? "&" : "?") + "return_to=" + encodeURIComponent(back) : "";
+  log.innerHTML = `<div class="chat-start publik-gate">
+    <p><b>Sign in with publik to use the AI assistant.</b></p>
+    <p>The assistant runs on publik, a separate account just for the AI. Everything else in CourseLocker works without it.</p>
+    ${href ? `<a class="btn primary" id="publikGo" href="${esc(href)}" target="_blank" rel="noopener">Sign in with publik</a>` : `<button type="button" class="primary" data-publik-retry>Try again</button>`}
+    ${publik.waiting ? `<p class="publik-note">Waiting for you to sign in on the publik page. This chat opens when you're done.</p>` : ""}
+  </div>`;
+}
 function planSummary() {
   const yrs = ALL_Y.map((y) => {
     const cs = state.years[y].map((e) => { const c = courseOf(e); return c ? `${c.name}${c.custom ? "" : ` [${c.id}]`}` : null; }).filter(Boolean);
@@ -1577,6 +1623,11 @@ function chatText(t) {
 }
 function renderChat() {
   const log = $("#chatLog");
+  const gated = HOSTED && publik.state !== "claimed";
+  $("#chatIn").disabled = gated;
+  $("#chatSend").disabled = gated || chatBusy;
+  $("#chatNew").hidden = gated;
+  if (gated) return renderPublikGate();
   if (!chatMsgs.length) {
     const ints = INTERESTS.filter((i) => state.interests.includes(i.key));
     const starters = [
@@ -1599,26 +1650,37 @@ async function askChat(q) {
   q = q.trim();
   if (!q || chatBusy) return;
   chatMsgs.push({ role: "user", content: q });
-  if (!HOSTED) { chatMsgs.push({ role: "assistant", content: "The assistant works on the website after you sign in with Google and publik.", err: true }); return renderChat(); }
-  chatBusy = true; $("#chatSend").disabled = true; renderChat();
+  if (!HOSTED) { chatMsgs.push({ role: "assistant", content: "The assistant works on the website after you sign in.", err: true }); return renderChat(); }
+  chatBusy = true; renderChat();
   try {
     const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json", "x-planner": "1" },
       body: JSON.stringify({ plan: planSummary(), messages: chatMsgs.filter((m) => !m.err).map(({ role, content }) => ({ role, content })) }) });
     const body = await res.json().catch(() => ({}));
+    if (body.error?.needs_publik) {
+      // publik signed this student out: take the question back and show the sign-in step again
+      chatMsgs.pop(); $("#chatIn").value = q;
+      chatBusy = false; publik.state = "unknown";
+      return publikGate();
+    }
     if (res.ok) chatMsgs.push({ role: "assistant", content: body.reply });
     else chatMsgs.push({ role: "assistant", content: body.error?.message || "Something went wrong. Try again.", err: true, link: body.error?.top_up_url });
   } catch {
     chatMsgs.push({ role: "assistant", content: "Couldn't reach the planner. Check your connection and try again.", err: true });
   }
-  chatBusy = false; $("#chatSend").disabled = false; renderChat();
+  chatBusy = false; renderChat();
 }
 function setupChat() {
-  $("#btnChat").onclick = () => { const c = $("#chat"); c.hidden = !c.hidden; if (!c.hidden) { renderChat(); $("#chatIn").focus(); } };
+  const open = () => { $("#chat").hidden = false; renderChat(); if (!$("#chatIn").disabled) $("#chatIn").focus(); publikGate(); };
+  $("#btnChat").onclick = () => ($("#chat").hidden ? open() : ($("#chat").hidden = true));
+  // back from publik's sign-in page (return_to /?chat=1): open the assistant
+  if (HOSTED && new URLSearchParams(location.search).has("chat")) { history.replaceState(null, "", location.pathname); open(); }
   $("#chatClose").onclick = () => ($("#chat").hidden = true);
   $("#chatNew").onclick = () => { if (!chatBusy) { chatMsgs = []; renderChat(); $("#chatIn").focus(); } };
   $("#chatForm").onsubmit = (e) => { e.preventDefault(); const q = $("#chatIn").value; $("#chatIn").value = ""; askChat(q); };
   $("#chatIn").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#chatForm").requestSubmit(); } };
   $("#chatLog").onclick = (e) => {
+    if (e.target.closest("#publikGo")) return publikWait();
+    if (e.target.closest("[data-publik-retry]")) { publik.state = "unknown"; return publikGate(); }
     const q = e.target.closest("[data-chq]"); if (q) return askChat(q.dataset.chq);
     const a = e.target.closest("[data-chadd]"); if (!a || a.disabled) return;
     const [id, y] = a.dataset.chadd.split(":");

@@ -5,11 +5,16 @@ https://courselocker.vercel.app (the old fisd-4-year-planner.vercel.app redirect
 `fisd-4-year` (it must not change). Supabase Auth allows both addresses' `/api/auth/callback`.
 
 Hosted website: Vercel (functions in `api/`, static files in `public/`) + Supabase (Google sign-in,
-`plans` table) + publik (sign-in gate, usage counting, AI). `/` is rewritten to `api/page.js`, which
+`plans` table) + publik (AI assistant, its sign-in, usage counting). `/` is rewritten to `api/page.js`, which
 checks the Supabase session (signed out: the landing page from `lib/landing.js`, whose Get started opens the
-Google sign-in dialog; a phone mock-up in the hero, not a laptop), then `ensureUser()` from `lib/publik.server.js` (Publik's hosted
-module; keep `APP_SLUG`, `/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), then sends
-`app/index.html` with `window.HOSTED` (email, first name, saved plan) injected. Never serve
+Google sign-in dialog; a phone mock-up in the hero, not a laptop), then sends `app/index.html` with `window.HOSTED`
+(email, first name, saved plan, `publik`: already signed in with publik) injected. **Google sign-in is the only
+sign-in for the app.** publik is asked for only when the student opens Ask AI: the chat panel calls
+`GET /api/publik/status` (`ensureUser()` from `lib/publik.server.js`, Publik's hosted module; keep `APP_SLUG`,
+`/api/v1/installs`, `/api/v1/telemetry` and `app_opened` in it), shows a "Sign in with publik" button with the claim
+URL (return_to `/?chat=1`, which reopens the chat), and polls until claimed. `/api/chat` also checks `ensureUser()` and
+answers `needs_publik` if not. Don't call `ensureUser()` from the page or `/api/plan`. `trackActive()` runs on page
+load only for students already signed in with publik. Never serve
 `app/index.html` from `public/`. API routes that change data require the `x-planner: 1` header.
 Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `PUBLIK_APP_TOKEN`, `PUBLIK_INSTALL_SECRET`) live only in
 Vercel's environment / `.env.local`. Local preview: `npm run dev` (`dev.js` runs the same handlers).
@@ -59,12 +64,15 @@ keep serving the old copy.
   year), interests (chips, no descriptions) and courses already taken. For a parent the user's name is saved as `parent`. Sets `name`, `isd` (school district; only "FISD" for now), `focus`, `start` (graduation year − 4; asked as "What grade are you in now?", whose `#wGrad` option values are graduation years, from `SY_NOW`), `interests` and
   `endorse` (from the first interest), then opens the Guide on its Ideas tab. `upgrade()` marks older saved plans
   with a name or courses as onboarded.
-- **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text.
-  PDFs via `public/vendor/pdfjs`; screenshots and scanned PDFs via `POST /api/read-courses`
-  (`lib/read-courses.js`: publik API `publik-fast` with the student's publik key).
+- **Course import** (`public/import.js`, loaded before app.js): every input becomes lines of text, all in the browser.
+  PDFs via `public/vendor/pdfjs`, CSV/text files, or pasted text. No AI: images and scanned PDFs (no text layer) get a
+  message asking the student to paste the text instead.
   `matchLines()` expands abbreviations (`IMP_ABBR`) and matches a line when it holds every word of
   a course name (longest wins); grade comes from "Grade 10" / "2025-2026" on the line or the
-  heading above it. `impApply()` adds the ticked rows when the welcome form is submitted.
+  heading above it (or a CSV cell holding just 8–12). `impApply()` adds every ticked row when the welcome form is
+  submitted, never blocking: no grade in the file → `impGuess()` (the course's usual grade, capped at the current grade,
+  after any prerequisite already placed); a full year → the nearest year with room. A toast says what was guessed or
+  moved, and the student fixes years by dragging cards.
   Test the matcher with sample lines in Node before changing `IMP_ABBR` or `impClean()`.
 - **`evaluate()`** is the requirement engine. Each placed course becomes credit units, which
   fill buckets greedily (most restrictive first). It tries each world language, plus Computer
@@ -101,7 +109,8 @@ keep serving the old copy.
   started): each pathway's steps in order, finished steps ticked, the next step marked, later steps shown but not
   addable yet; "Hide pathways" sets `state.hidePaths`. Other course rows and plan cards show "Step 2 of 4 · pathway";
   the coach's quick picks offer the next course in any sequence the student started.
-- **Planning assistant** (Ask AI button with the AI icon: chat bubble + coral sparkle; `#chat` panel, `setupChat`/`askChat`/`planSummary` in app.js): sends the recent
+- **Planning assistant** (Ask AI button with the AI icon: chat bubble + coral sparkle; `#chat` panel, `setupChat`/`askChat`/`planSummary` in app.js;
+  the publik sign-in step is `publikGate`/`publikWait`/`renderPublikGate`, shown inside the panel): the app's only AI feature. It sends the recent
   messages plus a text summary of the plan (no name or email) to `POST /api/chat` (`lib/chat.js`, publik `publik-fast`,
   billed to the student's publik key). The knowledge base (`lib/knowledge.js`) is built from public/courses.js and
   public/interests.js plus a rules summary, so keep that summary in sync with the rules below. Replies may contain

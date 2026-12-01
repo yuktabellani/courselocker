@@ -5,8 +5,8 @@ A high school course planner for Frisco ISD (8th grade through 12th, plus summer
 A planner for Frisco ISD students to build a High School Plan and see, as they
 add courses, which graduation requirements are met and which are still open.
 
-It's a website: students sign in with Google, then with [publik](https://publikhq.com), and their
-plan is saved to their account. The planner itself is plain HTML/CSS/JavaScript; the server side
+It's a website: students sign in with Google, and their plan is saved to their account. The AI
+assistant (Ask AI) runs on [publik](https://publikhq.com); students sign in with publik only when they open it. The planner itself is plain HTML/CSS/JavaScript; the server side
 is a few functions on [Vercel](https://vercel.com), with sign-in and storage on
 [Supabase](https://supabase.com).
 
@@ -16,11 +16,12 @@ is a few functions on [Vercel](https://vercel.com), with sign-in and storage on
 |---|---|
 | Google sign-in, student accounts, saved plans | Supabase (Auth + Postgres with row-level security) |
 | Website and server functions (`api/`) | Vercel, deployed from GitHub's `main` |
-| Sign in with publik, usage counting, AI for reading screenshots | publik (`lib/publik.server.js`) |
+| Sign in with publik (for Ask AI only), usage counting, the AI assistant | publik (`lib/publik.server.js`) |
 
 Visiting `/` runs `api/page.js`: no Google session → the landing page (`lib/landing.js`), whose
-**Get started** opens Google sign-in; not signed in with publik →
-publik's sign-in page; otherwise the planner, with the student's saved plan.
+**Get started** opens Google sign-in; otherwise the planner, with the student's saved plan. Opening
+**Ask AI** checks `/api/publik/status`; a student not yet signed in with publik sees a "Sign in with
+publik" button in the chat panel, and the chat opens once they're signed in.
 
 ## Set it up
 
@@ -53,9 +54,10 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 - **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
   in the header and opens Pathfinder on its Ideas tab for those interests.
 - **Import courses already taken**, on the welcome page: upload a course history or transcript
-  from the school's website (PDF, CSV, text or a screenshot), or paste its text. Course names are
-  matched to the catalog, the grade comes from the school year, and the student checks each match
-  before it's added. Screenshots and scanned PDFs are read by an AI model through publik API.
+  from the school's website (PDF, CSV or text), or paste its text. Course names are
+  matched to the catalog, the grade comes from the school year (or the usual grade when the file
+  doesn't say), and they're all added to the plan when the student continues. Anything in the wrong
+  year can be dragged to the right one. Everything is read in the browser; pictures and scanned PDFs aren't supported.
 - **Requirement tracker** for the 26-credit Distinguished + Endorsement plan (or the
   25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
   Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the
@@ -67,7 +69,7 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 - **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
   requirement, and things to check.
 - **Ask AI**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
-  add the courses it suggests (runs through publik).
+  add the courses it suggests (runs through publik; the only part of the app that needs a publik sign-in).
 - **Pathfinder**: a side panel (from the Pathfinder button) with two tabs: **Next step**, one suggestion at a time for what
   the plan still needs, and **Ideas**, course pathways for the student's interests. It doesn't block the plan.
 - Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
@@ -84,9 +86,9 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 | `public/interests.js` | Interest → recommended pathway data |
 | `public/import.js` | Course import on the welcome page: reading files, matching names to the catalog |
 | `public/vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
-| `api/` | Vercel functions: the page, Google sign-in, publik status, saving plans, reading screenshots |
-| `lib/publik.server.js` | publik module for hosted web apps: sign-in gate, usage counting, publik API |
-| `lib/supabase.js`, `lib/read-courses.js` | Supabase sessions and storage; the screenshot prompt |
+| `api/` | Vercel functions: the page, Google sign-in, publik status, saving plans, the AI assistant |
+| `lib/publik.server.js` | publik module for hosted web apps: publik sign-in, usage counting, publik API |
+| `lib/supabase.js`, `lib/chat.js` | Supabase sessions and storage; the assistant's prompt |
 | `supabase/schema.sql` | Tables and row-level security, run once in Supabase |
 | `vercel.json` | Vercel settings: static files from `public/`, `/` → `api/page.js` |
 | `dev.js` | Local preview of the whole site (`npm run dev`) |

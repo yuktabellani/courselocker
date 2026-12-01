@@ -1,6 +1,6 @@
 // Import courses a student has already taken, from their school's website.
-// Input: a PDF (pdf.js), CSV or text file, pasted text, or a screenshot / scanned PDF (read by an
-// AI model through the server, /api/read-courses on the website). Every input becomes lines of text, and
+// Input: a PDF with text in it (pdf.js), a CSV or text file, or pasted text; all read in the browser, no AI.
+// Every input becomes lines of text, and
 // matchLines() matches each line to the catalog and finds its grade. The welcome page shows the
 // matches for the student to check before anything is added. Loaded before app.js; uses its globals.
 
@@ -42,12 +42,14 @@ function impIndex() {
 
 // What a line says about when the course was taken: a grade ("Grade 09", "10th") or a school year ("2025-2026").
 function impWhen(line) {
-  const g = line.match(/\b(?:grade|gr\.?|grd)\s*0?(8|9|1[0-2])\b/i) || line.match(/\b(8|9|1[0-2])(?:th)\b/i);
+  const g = line.match(/\b(?:grade|gr\.?|grd)\s*0?(8|9|1[0-2])\b/i) || line.match(/\b(8|9|1[0-2])(?:th)\b/i)
+    || line.match(/\|\s*0?(8|9|1[0-2])\s*(?=\||$)/); // a CSV "Grade" column holding just the number
   const y = line.match(/\b(20\d\d)\s*[-–\/]\s*(?:20)?\d\d\b/);
   return { grade: g ? +g[1] : null, year: y ? +y[1] : null };
 }
 // Remove what is not part of a course name, so stray numbers don't read as "I", "II" ...
 const impClean = (line) => line
+  .replace(/\|\s*\d{1,2}(?:\.\d+)?\s*(?=\||$)/g, " | ") // CSV cells holding only a number (grade, credit)
   .replace(/\b20\d\d\s*[-–\/]\s*(?:20)?\d\d\b/g, " ")
   .replace(/\b(?:grade|gr\.?|grd)\s*0?\d{1,2}\b/gi, " ").replace(/\b\d{1,2}(?:st|nd|rd|th)\b/gi, " ")
   .replace(/\b(?:sem(?:ester)?|term|quarter|qtr|period|per|pd|s|t|q)\s*\d\b/gi, " ").replace(/\b[stq][1-4]\b/gi, " ")
@@ -62,6 +64,11 @@ function matchLines(lines) {
     const toks = impLineTokens(impClean(raw));
     let best = null;
     for (const x of impIndex()) if (x.toks.every((t) => toks.has(t)) && (!best || x.toks.length > best.toks.length)) best = x;
+    // "AP Psychology" when the catalog's AP name is longer ("AP Psychology w/ Social Studies Research"): the AP version
+    if (best && toks.has("ap") && best.c.lv !== "AP") {
+      const ap = impIndex().filter((x) => x.c.lv === "AP" && best.toks.every((t) => x.toks.includes(t))).sort((a, b) => a.toks.length - b.toks.length)[0];
+      if (ap) best = ap;
+    }
     if (!best) {
       if (when.grade || when.year) ctx = when;
       // looks like a course row (has a credit or a mark) but nothing matched: show it to the student
@@ -81,16 +88,27 @@ function impGrade(row, start) {
   const g = row.year - start + 9;
   return g < 9 ? 8 : g > 12 ? null : g;
 }
+/** No grade or school year in the file: the course's usual grade, but not later than the grade the student is in now.
+ *  Only a starting point; the student drags the card if it's wrong. */
+function impGuess(id, start) {
+  const c = BY_ID[id], now = Math.min(12, Math.max(8, 9 + SY_NOW - start));
+  if (now <= 8) return 8;
+  return Math.min(Math.max(9, c.gmin), now);
+}
+/** Where a row goes: its grade from the file, else the guess. guessed: true when it's the guess. */
+function impWhere(r, start) {
+  const g = r.g ?? impGrade(r, start);
+  return g ? { gr: g, guessed: false } : { gr: impGuess(r.id, start), guessed: true };
+}
 
 // ---------- reading files ----------
 async function impReadPdf(file) {
   const pdfjs = await import("./vendor/pdfjs/pdf.min.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdfjs/pdf.worker.min.mjs";
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-  const lines = [], pages = [];
+  const lines = [];
   for (let p = 1; p <= Math.min(doc.numPages, 20); p++) {
     const page = await doc.getPage(p);
-    pages.push(page);
     const rows = new Map(); // y -> [{x, s}]
     (await page.getTextContent()).items.forEach((it) => {
       if (!it.str?.trim()) return;
@@ -100,39 +118,14 @@ async function impReadPdf(file) {
     [...rows.keys()].sort((a, b) => b - a).forEach((y) => lines.push(rows.get(y).sort((a, b) => a.x - b.x).map((r) => r.s).join(" ")));
   }
   if (lines.join("").replace(/\s/g, "").length > 40) return lines;
-  // no text layer: a scanned PDF. Read the first pages as images.
-  const out = [];
-  for (const page of pages.slice(0, 4)) {
-    const vp = page.getViewport({ scale: 1.6 });
-    const cv = Object.assign(document.createElement("canvas"), { width: vp.width, height: vp.height });
-    await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
-    out.push(...(await impReadImage(cv)));
-  }
-  return out;
-}
-/** A File or canvas -> JPEG (at most 1800 px) -> the local server, which asks an AI model for the course lines. */
-async function impReadImage(src) {
-  let cv = src;
-  if (!(src instanceof HTMLCanvasElement)) {
-    const bmp = await createImageBitmap(src).catch(() => { throw new Error("This image type can't be opened here. Save it as PNG or JPG and try again."); });
-    const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
-    cv = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
-    cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
-  }
-  const res = await fetch("/api/read-courses", { method: "POST", headers: { "content-type": "application/json", "x-planner": "1" },
-    body: JSON.stringify({ image: cv.toDataURL("image/jpeg", 0.85) }) }).catch(() => null);
-  if (!res || res.status === 404 || res.status === 501) throw new Error("Reading screenshots only works on the planner website. You can paste the text instead.");
-  if (res.status === 401) throw new Error("You were signed out. Reload the page, sign in, and try again.");
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error?.message || "The AI couldn't read this image. Try a clearer screenshot, or paste the text."), { ai: body.error });
-  return body.lines || [];
+  // no text layer: a scanned PDF or a picture saved as PDF
+  throw new Error("This PDF is a picture of the page, so its text can't be read. Copy the course list from your school's website and paste it instead.");
 }
 async function impReadFile(file) {
   const name = file.name.toLowerCase();
   if (/\.pdf$/.test(name) || file.type === "application/pdf") return impReadPdf(file);
   if (/\.(xlsx?|numbers)$/.test(name)) throw new Error("Save the spreadsheet as CSV (File → Save As / Download → .csv), then upload that.");
-  if (/\.(heic|heif)$/.test(name)) throw new Error("iPhone photos (HEIC) can't be opened here. Take a screenshot (PNG) or export as JPG.");
-  if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/.test(name)) return impReadImage(file);
+  if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(name)) throw new Error("Pictures and screenshots can't be read. Upload a PDF or CSV, or paste the text from your school's website.");
   if (file.size > 2_000_000) throw new Error("That file is too large to be a course list.");
   const text = await file.text();
   return (/\.csv$/.test(name) || /,.*,/.test(text.split("\n")[0]) ? text.replace(/[,;\t]/g, " | ") : text).split(/\r?\n/);
@@ -145,12 +138,6 @@ const IMP_GRADES = [[8, "Middle School"], [9, "9th"], [10, "10th"], [11, "11th"]
 const impStart = () => +$("#wGrad").value - 4;
 
 function impStatus(html, kind = "") { const s = $("#impStatus"); s.className = `impstatus ${kind}`; s.innerHTML = html; s.hidden = !html; }
-function impAiHelp(err) {
-  if (!err) return "";
-  const links = [];
-  if (err.top_up_url) links.push(`<a href="${esc(err.top_up_url)}" target="_blank" rel="noopener">Get a plan</a>`);
-  return links.length ? `<div class="impai">${links.join(" ")}</div>` : "";
-}
 async function impRun(getLines, label) {
   impStatus(`⏳ Reading ${esc(label)}…`);
   try {
@@ -161,7 +148,7 @@ async function impRun(getLines, label) {
     impStatus(found.length ? "" : `We couldn't find any courses in ${esc(label)}. Try another file, or paste the text from your school's website.`, found.length ? "" : "warn");
     impRender();
   } catch (e) {
-    impStatus(`⚠️ ${esc(e.message || "Something went wrong reading that.")}${impAiHelp(e.ai)}`, "warn");
+    impStatus(`⚠️ ${esc(e.message || "Something went wrong reading that.")}`, "warn");
   }
 }
 function impRender() {
@@ -170,28 +157,51 @@ function impRender() {
   if (!impRows.length) { box.innerHTML = ""; return; }
   const on = impRows.filter((r) => r.on).length;
   box.innerHTML = `
-    <div class="imphead"><b>We found ${impRows.length} course${impRows.length > 1 ? "s" : ""}.</b> Check each one and its grade. Untick anything that's wrong.</div>
+    <div class="imphead"><b>We found ${impRows.length} course${impRows.length > 1 ? "s" : ""}.</b> They'll be added to your plan when you continue. Untick anything that isn't right.</div>
     <div class="implist">${impRows.map((r, i) => {
-      const g = r.g ?? impGrade(r, start);
+      const { gr: g, guessed } = impWhere(r, start);
       return `<div class="improw ${r.on ? "" : "off"}">
         <label class="impc"><input type="checkbox" data-imp-on="${i}" ${r.on ? "checked" : ""}>
           <span><b>${esc(BY_ID[r.id].name)}</b><small title="From your file">“${esc(r.raw.slice(0, 80))}”</small></span></label>
-        <select data-imp-g="${i}" class="${r.on && !g ? "need" : ""}" aria-label="Grade for ${esc(BY_ID[r.id].name)}">
-          <option value="">Which grade?</option>${IMP_GRADES.map(([v, l]) => `<option value="${v}" ${g === v ? "selected" : ""}>${l}</option>`).join("")}
+        <select data-imp-g="${i}" aria-label="Grade for ${esc(BY_ID[r.id].name)}" title="${guessed ? "Our best guess: the file didn't say which grade" : "From your file"}">
+          ${IMP_GRADES.map(([v, l]) => `<option value="${v}" ${g === v ? "selected" : ""}>${l}${guessed && g === v ? " (guess)" : ""}</option>`).join("")}
         </select></div>`;
     }).join("")}</div>
     ${missed.length ? `<details class="impmiss"><summary>${missed.length} line${missed.length > 1 ? "s" : ""} we couldn't match</summary>
       <div class="hint">Add these with the course search after you start.</div><ul>${missed.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></details>` : ""}
-    <div class="hint">${on} will be added to your plan.</div>`;
+    <div class="hint">${on} will be added to your plan. Wrong year? After you continue, drag the course card to the right one.</div>`;
 }
-/** Called when the welcome form is submitted. Returns an error message, or adds the ticked courses. */
+/** Called when the welcome form is submitted: adds every ticked course to the plan. A course whose grade the file
+ *  didn't give goes in its usual grade; one whose year is full goes in the nearest year with room. Returns how many
+ *  were added; a toast says what went where, so the student can drag any card to the right year. */
 function impApply() {
-  const start = impStart();
-  const rows = impRows.filter((r) => r.on).map((r) => ({ ...r, gr: r.g ?? impGrade(r, start) }));
-  if (rows.some((r) => !r.gr)) { impRender(); return "Pick a grade for each course you're keeping, or untick it."; }
-  const full = new Set(); let added = 0;
-  rows.forEach((r) => { if (addCourse(r.id, r.gr)) added++; else if (!fits(r.gr, BY_ID[r.id].credit)) full.add(GRADE_NAME[r.gr]); });
-  if (full.size) setTimeout(() => toast(`Some courses didn't fit: ${[...full].join(", ")} already had all 8 periods. Check those years.`), 4600);
+  const start = state.start;
+  const rows = impRows.filter((r) => r.on).map((r) => ({ ...r, ...impWhere(r, start) }));
+  const planned = new Set(Object.values(state.years).flat().map((e) => e.id));
+  let added = 0, guessed = 0; const moved = [], skipped = [];
+  // file grades first, so guesses don't take their periods; guesses by usual grade, so a prerequisite is placed first
+  rows.sort((a, b) => a.guessed - b.guessed || (a.guessed && BY_ID[a.id].gmin - BY_ID[b.id].gmin)).forEach((r) => {
+    const c = BY_ID[r.id];
+    if (r.guessed && c.pre.length) {
+      // a guessed course goes after its prerequisite's year (Spanish II after Spanish I)
+      const preY = Math.max(-1, ...[8, 9, 10, 11, 12].filter((y) => state.years[y].some((e) => BY_ID[e.id]?.tags.some((t) => c.pre.includes(t)))));
+      if (preY >= r.gr) r.gr = Math.min(12, preY + 1);
+    }
+    if (!c.rep && planned.has(r.id)) return; // already in the plan
+    // its year, else the nearest year with an open period (middle school only for courses offered there)
+    const tryYears = [r.gr, ...[8, 9, 10, 11, 12].filter((y) => y !== r.gr && (y > 8 || c.ms)).sort((a, b) => Math.abs(a - r.gr) - Math.abs(b - r.gr) || b - a)];
+    const y = tryYears.find((y) => fits(y, c.credit));
+    if (y == null) return skipped.push(c.name);
+    state.years[y].push({ uid: uid(), id: r.id });
+    planned.add(r.id); added++;
+    if (y !== r.gr) moved.push(`${c.name} → ${GRADE_NAME[y]}`);
+    else if (r.guessed) guessed++;
+  });
+  const notes = [];
+  if (guessed) notes.push(`${guessed} course${guessed > 1 ? "s" : ""} didn't say which grade, so we put ${guessed > 1 ? "them" : "it"} in the usual one.`);
+  if (moved.length) notes.push(`No room in the year from your file, so we moved: ${moved.map(esc).join("; ")}.`);
+  if (skipped.length) notes.push(`Every year was full, so these weren't added: ${skipped.map(esc).join("; ")}.`);
+  if (notes.length) setTimeout(() => toast(`${notes.join(" ")} Drag any course card to move it to the right year.`), 4600);
   return added;
 }
 function impReset() { impRows = []; impMissed = []; impStatus(""); $("#impReview").innerHTML = ""; $("#impPaste").hidden = true; $("#impText").value = ""; }
