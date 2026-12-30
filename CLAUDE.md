@@ -26,7 +26,9 @@ course cards, wording shown on the plan screen), update the mock-up in the same 
 matches what a student sees on a phone. Check it by rendering `landingPage()` and comparing it with a phone-size
 screenshot of the planner, and show the owner both before pushing. Use real catalog course names and the app's own
 colors (e.g. `--ct` subject text, `--muted`). Welcome page, Pathfinder and chat changes don't need a mock-up change
-unless they show on the plan screen.
+unless they show on the plan screen. After a mock-up change, also re-run `node docs/listing/make-cover.cjs`: it rebuilds
+`docs/listing/cover.png`, the picture on CourseLocker's publik listing (publik shows the first image in README.md, so the
+README opens with it), from the same hero and mock-up.
 
 ## Architecture
 

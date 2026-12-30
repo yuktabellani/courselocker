@@ -1,5 +1,7 @@
 # CourseLocker
 
+![CourseLocker: plan high school at Frisco ISD, from 8th grade to graduation](docs/listing/cover.png)
+
 A high school course planner for Frisco ISD (8th grade through 12th, plus summers), at https://courselocker.vercel.app.
 
 A planner for Frisco ISD students to build a High School Plan and see, as they
