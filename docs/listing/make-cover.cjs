@@ -32,7 +32,7 @@ const path = require("path");
   ` });
   await p.evaluate(() => {
     document.querySelector(".signin").outerHTML = `<span class="covernote">Free · Open source · Runs in your browser</span>`;
-    document.querySelector(".tag").textContent = "For Frisco ISD students and parents";
+    document.querySelector(".tag").textContent = "For high school students and parents";
     document.querySelector(".lead").textContent = "Plan high school from 8th grade to graduation, and watch every graduation requirement fill in as you add courses.";
     document.querySelector(".fine").insertAdjacentHTML("afterend", `<div class="pills"><span>📋 Graduation tracker</span><span>🧭 Step-by-step Pathfinder</span><span>💬 AI course assistant</span></div>`);
   });

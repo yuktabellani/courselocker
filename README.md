@@ -1,11 +1,12 @@
 # CourseLocker
 
-![CourseLocker: plan high school at Frisco ISD, from 8th grade to graduation](docs/listing/cover.png)
+![CourseLocker: a high school course planner, from 8th grade to graduation](docs/listing/cover.png)
 
-A high school course planner for Frisco ISD (8th grade through 12th, plus summers), at https://courselocker.vercel.app.
+A free high school course planner (8th grade through 12th, plus summers), at https://courselocker.vercel.app.
 
-A planner for Frisco ISD students to build a High School Plan and see, as they
-add courses, which graduation requirements are met and which are still open.
+A planner for high school students and their parents to build a High School Plan and see, as they
+add courses, which graduation requirements are met and which are still open. Each plan uses its own school's
+course catalog and graduation rules.
 
 It's a website: students sign in with Google, and their plan is saved to their account. The AI
 assistant (Ask AI) runs on [publik](https://publikhq.com); students sign in with publik only when they open it. The planner itself is plain HTML/CSS/JavaScript; the server side
@@ -70,12 +71,12 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   move it to another year or summer (press and hold on a phone).
 - **Progress sidebar** on the right: the next step, credits, AP courses, each graduation
   requirement, and things to check.
-- **Ask AI**: an AI assistant that knows FISD's rules, pathways and catalog, sees the student's plan, and can
+- **Ask AI**: an AI assistant that knows the school's rules, pathways and catalog, sees the student's plan, and can
   add the courses it suggests (runs through publik; the only part of the app that needs a publik sign-in).
 - **Pathfinder**: a side panel (from the Pathfinder button) with two tabs: **Next step**, one suggestion at a time for what
   the plan still needs, and **Ideas**, course pathways for the student's interests. It doesn't block the plan.
-- Warnings for prerequisites, grade levels and class load (8 periods in 9th–10th,
-  at least 6 credits in 11th–12th).
+- Warnings for prerequisites, grade levels and class load (an 8-period day, and any yearly credit minimum
+  the school sets).
 - Computer Science courses can count for World Language (up to 2 credits, per the guide).
 
 ## Files
@@ -84,9 +85,9 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 |---|---|
 | `app/index.html` | The planner page: layout and all CSS (sent by `api/page.js`, never served directly) |
 | `public/app.js` | Requirement engine, rendering, search, course picker, welcome page, saving |
-| `public/districts/index.js` | School districts (Frisco ISD, Grapevine-Colleyville ISD): each one's graduation requirements, GPA scale and rules; loads the chosen district's data |
-| `public/districts/<district>/courses.js` | That district's course catalog, summer list, search keywords |
-| `public/districts/<district>/interests.js` | That district's interest → recommended pathway data |
+| `public/districts/index.js` | The schools CourseLocker supports: each one's graduation requirements, GPA scale and rules; loads the chosen school's data |
+| `public/districts/<school>/courses.js` | That school's course catalog, summer list, search keywords |
+| `public/districts/<school>/interests.js` | That school's interest → recommended pathway data |
 | `public/import.js` | Course import on the welcome page: reading files, matching names to the catalog |
 | `public/vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
 | `api/` | Vercel functions: the page, Google sign-in, publik status, saving plans, the AI assistant |
@@ -100,12 +101,10 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 
 ## Sources and accuracy
 
-The course data comes from the **Frisco ISD 2026–2027 and 2027–2028 High School
-Academic Guides** (PDFs, not included). Graduation requirements, credit rules, the
-Computer Science substitution, the Collin dual credit table and the GT course
-structure come straight from those guides.
+The course data comes from each school's official high school course guide. Graduation requirements, credit
+rules and course structures come straight from those guides. Which guide each school uses, and how its data was
+built, is listed in [docs/districts/README.md](docs/districts/README.md), which also explains how to add a school.
 
-The FISD online course catalog (https://www.friscoisd.org/page/secondary-course-offerings)
-couldn't be read automatically. **Many grade ranges and prerequisites are typical
+Where a guide doesn't state them, **grade ranges and prerequisites are typical
 sequences rather than official rules**, and the app words those warnings as "usually".
 Always confirm a plan with the school counselor.
