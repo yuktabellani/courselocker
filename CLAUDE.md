@@ -175,6 +175,16 @@ keep serving the old copy.
   course instead. Custom cards have ✎ (`openEdit`/`setupEdit`, `#editDlg`) to fix the name, credits or subject, with the
   same suggestions ("Use …" swaps in the catalog course).
 
+## Report a Bug (publik requirement)
+Every publik app needs publik's bug button. `public/publik-report.js` is publik's module (from
+publikhq.com/sdk/publik-report.js.md; keep its file name and `APP_SLUG = "fisd-4-year"`, which publik's scan reads) and
+`public/publik-report.d.ts` its types. `setupReport()` in app.js mounts the round button left of the avatar menu
+(`#moreMenu`) and, on the welcome page, left of Sign out; `lib/landing.js` mounts it left of Sign in, so it's there before
+sign-in. Reports go straight from the browser to `https://publikhq.com/api/report` (never through our server). The
+module's "within 24 hours" reply promise is replaced (`REPORT_WORDS`) because nobody has committed to it; put it back
+only if someone will answer in 24 hours. Tests must never post to the real address: answer `/api/report` locally with
+`{"ok":true}`. The optional "Found a bug?" onboarding step (`PublikReport.step`) isn't used. The privacy page describes it.
+
 ## Accessibility
 WCAG 2.2 AA, checked with axe-core on the landing page, welcome page, plan, Add course picker, Pathfinder and the AI
 chat (computer and phone): no violations as of Dec 2026. Keep text at 4.5:1 or more: `--muted`/`--faint` were darkened

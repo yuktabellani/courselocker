@@ -1464,7 +1464,18 @@ function setupDrag() {
 }
 
 // ---------- Events ----------
+// publik's "Report a Bug" button (public/publik-report.js, required on every publik app): top right, left of the menu
+// avatar, and on the welcome page left of Sign out. No reply-time promise: nobody has committed to answering in 24 hours.
+const REPORT_WORDS = { emailHint: "So we can reply to you", reply: "We'll reply to the email you gave." };
+function setupReport() {
+  if (!window.PublikReport) return;
+  const colors = { bg: "#ffffff", surface: "#eef5f3", text: "#12302d", muted: "#4f6664", line: "#dcebe8" };
+  const base = { app: "CourseLocker", version: "1.0.0", platform: "web", colors, lang: REPORT_WORDS };
+  PublikReport.mount({ ...base, before: "#moreMenu" });
+  if (HOSTED) PublikReport.mount({ ...base, before: "#wSignOut" });
+}
 function init() {
+  setupReport();
   setupChat();
   const sy = $("#startYear");
   for (let y = nowYear - 3; y <= nowYear + 4; y++) sy.insertAdjacentHTML("beforeend", `<option value="${y}">${y + 4} (9th grade starts fall ${y})</option>`);
