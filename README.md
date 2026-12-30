@@ -54,17 +54,19 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 - **Saved to the student's account**: the plan follows them to any device they sign in on.
 - **For a student or a parent:** the welcome page asks who the plan is for. A parent can add several
   children; each child gets their own plan, and a menu in the header switches between them.
-- **Welcome page** on a new plan: the student's name, graduation year and interests. It fills
+- **Welcome page** on a new plan: the student's name, graduation year, school district (and high school, where
+  courses differ by school) and interests. It fills
   in the header and opens Pathfinder on its Ideas tab for those interests.
 - **Import courses already taken**, on the welcome page: upload a course history or transcript
   from the school's website (PDF, CSV or text), or paste its text. Course names are
   matched to the catalog, the grade comes from the school year (or the usual grade when the file
   doesn't say), and they're all added to the plan when the student continues. Anything in the wrong
   year can be dragged to the right one. Everything is read in the browser; pictures and scanned PDFs aren't supported.
-- **Requirement tracker** for the 26-credit Distinguished + Endorsement plan (or the
-  25-credit Foundation plan): English, Math, Science, Social Studies, World Language,
-  Fine Arts, PE, Technology Apps, Speech, Health and Electives. It also checks the
-  required courses (e.g. English I–IV, Algebra II, Government ½, Economics ½).
+- **Requirement tracker** for the school's graduation plan (e.g. a 26-credit Texas plan, or a 220-credit
+  California one): the credits in each subject, counted the way the school counts them, and the required courses
+  (e.g. Algebra II, Government, Economics). For California schools it also checks the UC/CSU a–g courses.
+- **The student's own high school:** where courses differ between a district's high schools, the picker shows only
+  the courses at the student's school, and other schools' courses are marked.
 - **Five year columns** fill the main screen: Middle School and 9th–12th grade, each with
   **+ Add course** (search by name or an everyday word like "coding"). Optional **Summer**
   courses sit at the bottom of the year they follow (after 8th–11th grade). **Drag a course** to
@@ -75,9 +77,9 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
   add the courses it suggests (runs through publik; the only part of the app that needs a publik sign-in).
 - **Pathfinder**: a side panel (from the Pathfinder button) with two tabs: **Next step**, one suggestion at a time for what
   the plan still needs, and **Ideas**, course pathways for the student's interests. It doesn't block the plan.
-- Warnings for prerequisites, grade levels and class load (an 8-period day, and any yearly credit minimum
-  the school sets).
-- Computer Science courses can count for World Language (up to 2 credits, per the guide).
+- Warnings for prerequisites, grade levels and class load (the school's periods a day, and any yearly minimum
+  it sets).
+- Where the school allows it, Computer Science courses can count for World Language.
 
 ## Files
 

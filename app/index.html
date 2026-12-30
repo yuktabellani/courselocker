@@ -381,6 +381,9 @@
   .chip.need{background:var(--okbg);color:var(--ok);font-weight:600}
   .chip.later{background:#f3f4f6;color:#6b7280;font-weight:600}
   .chip.sun{background:#fff3cd;color:#8a5a00}
+  .chip.sch{background:#eef2ff;color:#3730a3}
+  .chip.ag{background:#f0f9ff;color:#075985}
+  .trk-h.college{margin-top:14px}
   .chip.star{background:#fde8f1;color:#9d174d}
   .disclaimer{font-size:11.5px;color:var(--faint);max-width:1500px;margin:0 auto;padding:0 24px 24px}
 
@@ -606,6 +609,7 @@
     <div class="pop">
       <label>Your name <input id="stuName" placeholder="Your name"></label>
       <label>Class of <select id="startYear"></select></label>
+      <label id="schoolRow" hidden>High school <select id="schoolSel"></select></label>
       <hr>
       <button id="btnPrint">🖨 Print plan</button>
       <button id="btnExport">💾 Save plan to a file</button>
@@ -796,6 +800,11 @@
           <select id="wIsd"><option value="FISD">Frisco ISD</option></select>
           <div class="hint" id="wIsdHint">Each district uses its own course guide.</div>
         </div>
+        <div class="wq" id="wSchoolQ" hidden>
+          <label for="wSchool">High school</label>
+          <select id="wSchool"></select>
+          <div class="hint">Some courses are offered only at certain high schools.</div>
+        </div>
       </div>
       <div class="wq">
         <div class="wl" id="wScopeLabel">How do you want to plan?</div>
@@ -841,9 +850,9 @@
   </form>
 </section>
 
-<script src="districts/index.js?v=2"></script>
+<script src="districts/index.js?v=3"></script>
 <script src="import.js?v=8"></script>
 <script src="publik-report.js?v=1"></script>
-<script src="app.js?v=110"></script>
+<script src="app.js?v=111"></script>
 </body>
 </html>

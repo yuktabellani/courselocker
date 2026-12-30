@@ -16,7 +16,10 @@
 //   eocs               EOC exam names, matching the courses' eoc field
 //   gpa                weights shown on course badges: on-level, adv (Advanced/GT), ap (AP/IB), dc(classOf) dual credit
 //   summerMax          credits allowed a summer (a warning past it; default 1)
-//   minCredits         least credits a year in 11th-12th (null: no stated minimum); 9th-10th are always 8 periods
+//   day                the school day: max periods a year, full (a usual full schedule), min [9th-10th, 11th-12th]
+//                      (null: no minimum) and target [9th-10th, 11th-12th] (how far Next step fills a year; default min,
+//                      else full). Credits = periods: a 1-credit course takes one period for the year.
+//   unit               district credits per CourseLocker credit (California: a year-long course is 10 credits); default 1
 //   summerList         true if SUMMER_MIN lists the district's summer school courses; false: any summer course gets a
 //                      "check with your counselor" reminder
 //   coreGrade          the grade each required course is suggested in (Pathfinder's Next step)
@@ -25,6 +28,22 @@
 //   gtExample          a GT course students would recognize (the welcome page's GT hint)
 //   csCourses          the Computer Science courses that can count as World Language (shown in its hint)
 //   basis, summerNote  the page footer and the picker's summer note
+//   summerTip, summerWarn, summerMaxText  the summer box's tooltip; the warning on summer courses when summerList is
+//                      false; the warning past summerMax
+//   lateName           the no-credit late arrival / release course (id "latearr"), as messages name it
+//   seniorNote         a line under Things to check (e.g. the FAFSA rule); "" for none
+// Optional (California districts):
+//   reqs[].of, per     a row met by per credits in each of two (need/per) of these areas (SRVUSD: 1 year in two of
+//                      World Language, Visual & Performing Arts and Career Tech). Courses count toward the areas.
+//   bucketLabels       names for the subject areas (tech: "Career Tech"), levels: names for course levels (ADV: "Honors")
+//   schools            the high schools [{id, name}]; a course's sch lists the ones offering it (none = all). The
+//                      welcome page asks which one, and courses elsewhere aren't suggested. main: the comprehensive ones
+//   msCredit           false: middle school courses earn no high school credit (they still meet course requirements,
+//                      like Algebra 1, and prerequisites). msNote says so on the Start here card
+//   college            a second checklist (UC/CSU a-g): rows [{k, label, need, rec}] counted in years from courses' ag,
+//                      extra a-f years fill "g"; total and by11 (years in all / by the end of 11th grade); ms: areas
+//                      middle school counts for
+//   planChip           the Credits box's label per plan; plans with only DLA hide the graduation program menu
 //   aiPaths, aiRules   for the AI assistant: where the pathways come from, and the rules summary ({SUMMER} is
 //                      replaced by the summer course list)
 var DISTRICTS = {
@@ -49,7 +68,11 @@ var DISTRICTS = {
     gpa: { on: "5.0", adv: "5.5", ap: "6.0", dc: function (classOf) { return classOf >= 2030 ? "6.0" : "5.5"; },
       dcNote: function (classOf) { return classOf >= 2030 ? " from the Class of 2030" : " before the Class of 2030"; },
       cteNote: ". Some CTE courses count as 5.5; check the FISD course guide" },
-    minCredits: 6, summerList: true, summerMax: 1,
+    day: { max: 8, full: 8, min: [8, 6] }, summerList: true, summerMax: 1,
+    summerMaxText: "FISD summer school allows up to 1 credit (2 semester courses)",
+    summerTip: "FISD Summer School is online. Up to 1 credit (2 semester courses); every course needs counselor approval and counts in GPA.",
+    lateName: "Late Arrival / Early Release", seniorNote: "Seniors must also complete the FAFSA/TASFA (or opt-out form) to graduate.",
+    planChip: { DLA: "Distinguished", FHSP: "Foundation" },
     coreGrade: { e1: 9, alg1: 9, bio: 9, wg: 9, e2: 10, geo: 10, wh: 10, "chem|ipc|phys": 10, e3: 11, alg2: 11, ush: 11, e4: 12, gov: 12, eco: 12 },
     bucketGrade: { fa: 9, pe: 9, health: 9, tech: 10, speech: 10 },
     csCourses: "CS I, AP CS Principles, AP CS A, CS III",
@@ -90,7 +113,12 @@ var DISTRICTS = {
       gov: "United States Government", precal: "Precalculus", csp: "AP Computer Science Principles" },
     eocs: ["English I", "English II", "Algebra I", "Biology", "US History"], // the state's EOC names
     gpa: { on: "4.0", adv: "5.0", ap: "6.0", dc: function () { return "5.0"; } }, // guide p.25: dual credit weighted like Advanced
-    minCredits: null, summerList: false, summerMax: 1, // the guide has no summer course list or yearly credit minimum
+    day: { max: 8, full: 8, min: [8, null] }, summerList: false, summerMax: 1, // the guide has no summer course list or yearly credit minimum
+    summerMaxText: "GCISD summer school allows up to 1 credit a session",
+    summerTip: "GCISD summer school offers up to 1 credit a session, for a fee. Every summer course needs counselor approval.",
+    summerWarn: "GCISD's summer course list isn't in CourseLocker yet. Check with your counselor that it's offered",
+    lateName: "Junior / Senior Release", seniorNote: "Seniors must also complete the FAFSA/TASFA (or opt-out form) to graduate.",
+    planChip: { DLA: "Distinguished", FHSP: "Foundation" },
     coreGrade: { e1: 9, alg1: 9, bio: 9, wg: 9, e2: 10, geo: 10, wh: 10, "chem|ipc|phys": 10, e3: 11, alg2: 11, ush: 11, e4: 12, gov: 12, eco: 12 },
     bucketGrade: { fa: 10, pe: 9, health: 9, speech: 9 }, // the guide's sample plan: Prof. Communications, PE, Health in 9th
     csCourses: "AP CS Principles, AP CS A, CS 3",
@@ -111,6 +139,65 @@ var DISTRICTS = {
 - GT students are served through GT sections (e.g. GT English 1 Advanced, GT Geometry Advanced) and AP courses. ASPIRE is GCISD's program for highly gifted students.
 - CTE programs of study (pathways) and dual credit (TCC, McMurry) are in the guide; the Collegiate Academy (TCC) is applied for in 8th grade.
 - Grade ranges and prerequisites in the catalog are the guide's where it states them, otherwise typical sequences; the GCISD course guide and the student's counselor are the final word. Campus availability (Colleyville Heritage HS, Grapevine HS) varies.`,
+  },
+  SRVUSD: {
+    // sources: SRVUSD's 2026-27 high school catalog (SchooLinks), srvusd.net Graduation Requirements and Non-District
+    // Courses pages, the 2024-25 catalog's planning pages; notes in docs/districts/srvusd/
+    name: "San Ramon Valley Unified", short: "SRVUSD", dir: "srvusd", v: 1, unit: 10,
+    plans: { DLA: "SRVUSD graduation (220 credits)" }, planChip: { DLA: "Graduation" },
+    reqs: [ // srvusd.net Graduation Requirements: 220 credits (10 = a year-long course, 5 = a semester)
+      { k: "eng", label: "English", need: [4, 4], hint: "4 years of English" },
+      { k: "math", label: "Mathematics", need: [2, 2], subs: [["alg1", "Algebra 1"]], hint: "Algebra 1 is required; taken in 8th grade it meets the requirement but still 20 high school credits are needed" },
+      { k: "sci", label: "Science", need: [2, 2], subs: [["life", "a life science"], ["physci", "a physical science"]], hint: "10 credits of life science and 10 of physical science" },
+      { k: "ss", label: "Social Science", need: [3.5, 3.5], subs: [["eth", "Ethnic Studies ½"], ["wh", "World History"], ["ush", "US History"], ["gov", "American Government ½"], ["eco", "Economics ½"]],
+        hint: "Ethnic Studies from the Class of 2029 (World Geography before)" },
+      { k: "arts", label: "Language, Arts or CTE", need: [2, 2], of: ["wl", "fa", "tech"], per: 1,
+        hint: "10 credits in two of the three: World Language, Visual & Performing Arts, Career Tech & Applied Arts" },
+      { k: "pe", label: "Physical Education", need: [2, 2], subs: [["pe9", "PE 9"]], hint: "PE 9 in 9th grade, then 10 more credits in 10th-12th" },
+      { k: "health", label: "Health", need: [0.5, 0.5] },
+      { k: "elective", label: "Additional Credits", need: [6, 6], hint: "Any extra credits count here" },
+    ],
+    bucketLabels: { ss: "Social Science", tech: "Career Tech", fa: "Visual & Perf. Arts" }, levels: { ADV: "Honors" },
+    labels: { e1: "English 9", e2: "English 10", e3: "English 11", alg1: "Algebra 1", alg1e1: "Algebra 1 Enriched 1", alg2: "Algebra 2",
+      bio: "Biology: The Living Earth", chem: "Chemistry", phys: "Physics", life: "a life science", physci: "a physical science",
+      eth: "Introduction to Ethnic Studies", wh: "World History", ush: "US History", gov: "American Government", eco: "Economics",
+      pe9: "PE 9", precal: "Precalculus", calc: "Calculus", stats: "Statistics", aplang: "AP English Language", cs1: "an introductory Computer Science course" },
+    eocs: [], // no end-of-course exams in California
+    gpa: { on: "4.0", adv: "5.0", ap: "5.0", dc: function () { return "5.0"; } }, // Honors and AP: +1 (5.0 scale) with a C- or higher
+    day: { max: 7, full: 6, min: [5, 5], target: [6, 6] }, // "5, 6 or 7 on-campus courses"
+    summerList: false, summerMax: 2, msCredit: false,
+    summerMaxText: "SRVUSD places up to 20 outside credits a year on the transcript (40 in all)",
+    summerTip: "Summer courses are taken at an outside accredited school (for example a community college, BYU or UC Scout) with an SRVUSD Summer Advancement application. Up to 20 outside credits a year, 40 in all.",
+    summerWarn: "SRVUSD has no summer course list: take it at an outside accredited school with an SRVUSD Advancement application, and check with your counselor",
+    lateName: "an unscheduled period", seniorNote: "",
+    schools: [{ id: "CHS", name: "California High" }, { id: "DVHS", name: "Dougherty Valley High" }, { id: "MVHS", name: "Monte Vista High" },
+      { id: "SRVHS", name: "San Ramon Valley High" }, { id: "DAHS", name: "Del Amigo High" }, { id: "VS", name: "Venture School" }],
+    main: ["CHS", "DVHS", "MVHS", "SRVHS"],
+    college: { title: "UC/CSU a–g", total: 15, by11: 11, ms: ["c", "e"],
+      rows: [{ k: "a", label: "a · History", need: 2 }, { k: "b", label: "b · English", need: 4 }, { k: "c", label: "c · Math", need: 3, rec: 4 },
+        { k: "d", label: "d · Science", need: 2, rec: 3 }, { k: "e", label: "e · World Language", need: 2, rec: 3 },
+        { k: "f", label: "f · Visual & Perf. Arts", need: 1 }, { k: "g", label: "g · Elective", need: 1 }],
+      note: "For UC and CSU admission: 15 year-long a–g courses (11 by the end of 11th grade) with a C or better. a–f years beyond the minimum count as g." },
+    coreGrade: { alg1: 9, eth: 9, pe9: 9, life: 9, physci: 10, wh: 10, ush: 11, gov: 12, eco: 12 },
+    bucketGrade: { arts: 9, health: 9, pe: 10 },
+    csCourses: "", msExample: "Algebra 1, Spanish I", gtExample: "",
+    msNote: "In SRVUSD they don't earn high school credit, but Algebra 1 meets the Algebra 1 requirement and a language started there leads to level II in 9th grade.",
+    basis: "Based on San Ramon Valley Unified's 2026–2027 high school course catalog (SchooLinks) and graduation requirements. Courses vary by high school; the catalog may change. This is a planning tool; confirm your plan with your school counselor.",
+    summerNote: "☀️ SRVUSD has no summer course list: summer courses are taken at an outside accredited school with an SRVUSD Summer Advancement application (up to 20 credits a year). Check with your counselor.",
+    aiPaths: "SRVUSD's 2026-27 CTE pathways and course prerequisites",
+    aiRules: `SAN RAMON VALLEY UNIFIED SCHOOL DISTRICT (SRVUSD, Danville / San Ramon / Alamo, California) HIGH SCHOOL RULES used by this planner (from SRVUSD's 2026-27 course catalog and graduation requirements):
+- CREDITS: SRVUSD counts 10 credits for a year-long course and 5 for a semester. In the catalog below, "1 cr" = 10 SRVUSD credits (a year) and "0.5 cr" = 5 (a semester). Always talk to the student in SRVUSD credits (10 / 5 / 220).
+- Graduation: 220 credits = English 40, Mathematics 20 (must include Algebra 1), Science 20 (10 life science + 10 physical science), History/Social Science 35 (Introduction to Ethnic Studies 5 in 9th grade (World Geography for the Class of 2028 and earlier), World History 10, US History 10, American Government 5, Economics 5), World Language / Visual & Performing Arts / Career Tech & Applied Arts 20 (10 credits in TWO of the three areas), Physical Education 20 (PE 9 in 9th grade, plus 10 in 10th-12th), Health 5, additional credits 60.
+- School day: students take 5, 6 or 7 classes a year (6 is usual; a 7th or 0 period is optional). A year-long class takes one period.
+- No end-of-course (EOC) exams.
+- GPA: A=4, B=3, C=2, D=1. Honors and AP courses are weighted +1 (5.0 scale) with a C- or better. Accelerated and Advanced courses (e.g. Accelerated Algebra 2, English 10 Adv) are NOT weighted.
+- UC/CSU "a-g" admission (shown in the planner as a second checklist; the catalog's "ag" field gives each course's area): a History 2 years, b English 4, c Math 3 (4 recommended), d Lab Science 2 (3 recommended), e Language other than English 2 of the same language (3 recommended), f Visual & Performing Arts 1 year of the same art, g College-prep elective 1; 15 year-long courses in all, 11 by the end of 11th grade, grades C or better. Math and language taken in 7th-8th grade can count for c and e.
+- Middle school: courses taken in middle school don't earn high school credit, but 8th grade Algebra 1 meets the Algebra 1 requirement (students still need 20 math credits in high school), and World Language 1A + 1B in middle school equal level I.
+- Summer and outside courses: SRVUSD has no original-credit summer school list. Students take courses at outside accredited schools (community colleges like DVC are free for high school students; also BYU, UC Scout) with an SRVUSD Summer Advancement application, and may place up to 40 outside credits on the transcript, at most 20 a year and 20 per subject. A 1-2 unit college course = 5 SRVUSD credits; 3+ units = 10. Algebra 1 taken outside must be after 8th grade promotion.
+- HIGH SCHOOLS: CHS = California High, DVHS = Dougherty Valley High, MVHS = Monte Vista High, SRVHS = San Ramon Valley High (the four comprehensive high schools), DAHS = Del Amigo High (continuation), VS = Venture (independent study). Many courses are offered at only some schools: the catalog's "only at" field lists them. Only suggest courses offered at the student's high school (named in the plan summary); if it's unknown, say which schools offer a course.
+- PE: PE 9 is required in 9th grade; dance courses can count as Fine Arts or PE (not both). PE Independent Study is by application for an outside sport.
+- Pathways (CTE): Biomedical Science PLTW (Cal High), Biotechnology (Dougherty Valley), Engineering & Architectural Design (Monte Vista), Robotics and Automotive (San Ramon Valley), Computer Science, Business, Culinary Arts, Careers in Teaching, Child Development, Sports Medicine. ROP courses are for juniors and seniors.
+- Grade ranges and prerequisites come from the catalog; "Highly Recommend" notes are recommendations. The counselor is the final word.`,
   },
 };
 Object.keys(DISTRICTS).forEach(function (id) { DISTRICTS[id].id = id; });
