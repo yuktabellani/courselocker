@@ -18,6 +18,12 @@ const INTERESTS = [
       ]
      },
      {
+      "g": 10,
+      "ids": [
+       "apcsa"
+      ]
+     },
+     {
       "g": 11,
       "ids": [
        "cs3"
@@ -93,11 +99,13 @@ const INTERESTS = [
   "extras": [
    {
     "id": "apcsa",
-    "g": 10
+    "g": 10,
+    "why": "Java programming; can count as Math or World Language"
    },
    {
     "id": "calcab",
-    "g": 11
+    "g": 11,
+    "why": "Most CS majors need calculus"
    }
   ]
  },
@@ -198,12 +206,14 @@ const INTERESTS = [
   ],
   "extras": [
    {
-    "id": "phys",
-    "g": 10
+    "id": "apphys1",
+    "g": 10,
+    "why": "Physics is the base of engineering"
    },
    {
     "id": "calcab",
-    "g": 11
+    "g": 11,
+    "why": "Engineering majors need calculus"
    }
   ]
  },
@@ -217,23 +227,28 @@ const INTERESTS = [
   "extras": [
    {
     "id": "apbio",
-    "g": 11
+    "g": 11,
+    "why": "College-level biology"
    },
    {
     "id": "apchem",
-    "g": 11
+    "g": 11,
+    "why": "College-level chemistry"
    },
    {
     "id": "apphys1",
-    "g": 10
+    "g": 10,
+    "why": "College-level physics"
    },
    {
     "id": "calcab",
-    "g": 11
+    "g": 11,
+    "why": "College-level math"
    },
    {
     "id": "apstat",
-    "g": 11
+    "g": 11,
+    "why": "Data and statistics, useful in every science"
    }
   ]
  },
@@ -335,11 +350,13 @@ const INTERESTS = [
   "extras": [
    {
     "id": "finmath",
-    "g": 10
+    "g": 10,
+    "why": "Money math, counts as a Math credit"
    },
    {
     "id": "apmicro",
-    "g": 12
+    "g": 12,
+    "why": "College-level economics, counts as Economics"
    }
   ]
  },
@@ -406,11 +423,13 @@ const INTERESTS = [
   "extras": [
    {
     "id": "anat",
-    "g": 11
+    "g": 11,
+    "why": "How the body works, a science credit"
    },
    {
     "id": "apbio",
-    "g": 11
+    "g": 11,
+    "why": "College-level biology for pre-med"
    }
   ]
  },
@@ -512,11 +531,13 @@ const INTERESTS = [
   "extras": [
    {
     "id": "art1",
-    "g": 9
+    "g": 9,
+    "why": "Counts as Fine Arts"
    },
    {
     "id": "apdraw",
-    "g": 11
+    "g": 11,
+    "why": "Builds a portfolio for art school"
    }
   ]
  },
@@ -560,11 +581,13 @@ const INTERESTS = [
   "extras": [
    {
     "id": "apgov",
-    "g": 12
+    "g": 12,
+    "why": "College-level government"
    },
    {
     "id": "debate1",
-    "g": 9
+    "g": 9,
+    "why": "Speaking and argument"
    }
   ]
  }

@@ -84,8 +84,9 @@ It runs the same `api/` functions as Vercel at http://localhost:8765.
 |---|---|
 | `app/index.html` | The planner page: layout and all CSS (sent by `api/page.js`, never served directly) |
 | `public/app.js` | Requirement engine, rendering, search, course picker, welcome page, saving |
-| `public/courses.js` | Course catalog (~314 courses), summer list, search keywords |
-| `public/interests.js` | Interest → recommended pathway data |
+| `public/districts/index.js` | School districts (Frisco ISD, Grapevine-Colleyville ISD): each one's graduation requirements, GPA scale and rules; loads the chosen district's data |
+| `public/districts/<district>/courses.js` | That district's course catalog, summer list, search keywords |
+| `public/districts/<district>/interests.js` | That district's interest → recommended pathway data |
 | `public/import.js` | Course import on the welcome page: reading files, matching names to the catalog |
 | `public/vendor/pdfjs/` | pdf.js by Mozilla (Apache-2.0), used to read PDFs |
 | `api/` | Vercel functions: the page, Google sign-in, publik status, saving plans, the AI assistant |

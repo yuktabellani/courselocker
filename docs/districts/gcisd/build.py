@@ -1,4 +1,4 @@
-"""Builds public/gcisd/courses.js and public/gcisd/interests.js from GCISD's 2026-27 High School Course Selection Guide.
+"""Builds public/districts/gcisd/courses.js and public/districts/gcisd/interests.js from GCISD's 2026-27 High School Course Selection Guide.
 
     python3 -I docs/districts/gcisd/build.py      (reads docs/districts/gcisd/courses-2026-27.json, made by extract.py)
 
@@ -165,6 +165,7 @@ CORE = [
     ("avid", "AVID", 1, "General Electives", "9-12", "", {"rep": 1}),
     ("pals", "Peer Assistance and Leadership", 1, "General Electives", "11-12", "", {}),
     ("crep", "College Readiness Exam Prep", 0.5, "General Electives", "11-12", "", {}),
+    ("latearr", "Junior / Senior Release (no credit)", 0, "General Electives", "11-12", "", {"rep": 1, "note": "1st or 9th period off; juniors and seniors (guide p.99)"}),
 ]
 
 # ---------- CTE: programs of study (pages from the guide's table of contents) ----------
@@ -246,7 +247,7 @@ PATHWAYS.update({"Art": "AH", "Dance": "AH", "Band": "AH", "Choir": "AH", "Theat
 def js(v):
     return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
 
-out = ROOT / "public/gcisd"
+out = ROOT / "public/districts/gcisd"
 out.mkdir(exist_ok=True)
 with open(out / "courses.js", "w", encoding="utf-8") as f:
     f.write("// GCISD course catalog, built by docs/districts/gcisd/build.py from the GCISD 2026-2027 High School Course\n"
@@ -260,31 +261,33 @@ with open(out / "courses.js", "w", encoding="utf-8") as f:
     f.write("const SEARCH_WORDS = " + js({"apcsp": "coding programming computers", "apcsa": "coding programming java", "cs3": "coding programming",
             "videgamedesi": "games", "robo1": "robots", "culiarts": "cooking chef",
             "mediterm": "doctor nurse medicine", "lawenfo1": "police", "grapdesiillu1": "art design", "audivideprod1": "film video",
-            "aphug": "geography", "lfw": "gym", "athletics": "sports"}) + ";\n")
+            "aphug": "geography", "lfw": "gym", "athletics": "sports", "latearr": "late arrival early release"}) + ";\n")
 
 # ---------- interests: GCISD programs of study as Pathfinder pathways ----------
 INTEREST_PROGRAMS = [
     ("cs", "💻", "Computer Science", "STEM", "Coding, apps, cybersecurity and how computers and networks work.",
-     ["Programming & Software Development", "Cybersecurity", "Networking Systems"], ["apcsa", "calcab"]),
+     ["Programming & Software Development", "Cybersecurity", "Networking Systems"], [("apcsa", "Java programming; can count as Math or World Language"), ("calcab", "Most CS majors need calculus")]),
     ("eng", "⚙️", "Engineering", "STEM", "Designing, building and testing things, from robots to drones.",
-     ["Engineering", "Robotics", "Drone – Unmanned Vehicles"], ["phys", "calcab"]),
+     ["Engineering", "Robotics", "Drone – Unmanned Vehicles"], [("apphys1", "Physics is the base of engineering"), ("calcab", "Engineering majors need calculus")]),
     ("stem", "🔬", "Science & Math (STEM)", "STEM", "Lab science, math and research.",
-     [], ["apbio", "apchem", "apphys1", "calcab", "apstat"]),
+     [], [("apbio", "College-level biology"), ("apchem", "College-level chemistry"), ("apphys1", "College-level physics"), ("calcab", "College-level math"), ("apstat", "Data and statistics, useful in every science")]),
     ("biz", "📈", "Business", "BI", "Running a business, marketing, money and finance.",
-     ["Business Management", "Marketing & Sales", "Accounting & Financial Services"], ["finmath", "apmicro"]),
+     ["Business Management", "Marketing & Sales", "Accounting & Financial Services"], [("finmath", "Money math, counts as a Math credit"), ("apmicro", "College-level economics, counts as Economics")]),
     ("health", "🩺", "Health & Medicine", "PS", "Medicine, nursing, sports medicine and health careers.",
-     ["Diagnostic & Therapeutic Services", "Exercise Science & Wellness"], ["anat", "apbio"]),
+     ["Diagnostic & Therapeutic Services", "Exercise Science & Wellness"], [("anat", "How the body works, a science credit"), ("apbio", "College-level biology for pre-med")]),
     ("art", "🎨", "Art, Design & Media", "AH", "Art, graphic design, film, photography and game design.",
-     ["Graphic Design & Illustration", "Audio Video Production", "Video Game Design"], ["art1", "apdraw"]),
+     ["Graphic Design & Illustration", "Audio Video Production", "Video Game Design"], [("art1", "Counts as Fine Arts"), ("apdraw", "Builds a portfolio for art school")]),
     ("law", "⚖️", "Law & Government", "PS", "Law, public safety, government and debate.",
-     ["Law Enforcement Services"], ["apgov", "debate1"]),
+     ["Law Enforcement Services"], [("apgov", "College-level government"), ("debate1", "Speaking and argument")]),
 ]
 GRADE_OF = {r[0]: int(r[4].split("-")[0]) for r in rows}
 interests = []
 for key, icon, label, endorse, blurb, progs, extras in INTEREST_PROGRAMS:
     paths = []
     for p in progs:
-        seq = programs.get(p, [])
+        seq = list(programs.get(p, []))
+        if p == "Programming & Software Development" and "apcsa" not in seq:  # the guide's sequence: CSP -> CSA -> CS 3
+            seq.insert(seq.index("apcsp") + 1 if "apcsp" in seq else 0, "apcsa")
         steps, used = [], set()
         for cid in seq[:4]:
             g = max(9, GRADE_OF.get(cid, 9))
@@ -295,9 +298,9 @@ for key, icon, label, endorse, blurb, progs, extras in INTEREST_PROGRAMS:
         if steps:
             paths.append({"name": p, "steps": steps})
     interests.append({"key": key, "icon": icon, "label": label, "endorse": endorse, "blurb": blurb, "paths": paths,
-                      "extras": [{"id": x, "g": GRADE_OF.get(x, 11)} for x in extras if x in GRADE_OF]})
+                      "extras": [{"id": x, "g": max(9, GRADE_OF.get(x, 11)), "why": why} for x, why in extras if x in GRADE_OF]})
 with open(out / "interests.js", "w", encoding="utf-8") as f:
     f.write("// GCISD interests: each pathway is a GCISD CTE program of study in the guide's order (2026-27 Course Selection\n"
             "// Guide pp.108-161), built by docs/districts/gcisd/build.py. Don't edit by hand.\n")
     f.write("const INTERESTS = " + json.dumps(interests, ensure_ascii=False, indent=1) + ";\n")
-print(f"{len(rows)} courses, {len(programs)} programs, {len(interests)} interests -> public/gcisd/")
+print(f"{len(rows)} courses, {len(programs)} programs, {len(interests)} interests -> public/districts/gcisd/")

@@ -121,6 +121,7 @@ const COURSES = [
   ["avid","AVID",1,"General Electives","9-12","",{"rep":1}],
   ["pals","Peer Assistance and Leadership",1.0,"General Electives","11-12","",{}],
   ["crep","College Readiness Exam Prep",0.5,"General Electives","11-12","",{}],
+  ["latearr","Junior / Senior Release (no credit)",0,"General Electives","11-12","",{"rep":1,"note":"1st or 9th period off; juniors and seniors (guide p.99)"}],
   ["prinagrifoodnatu","Principles of Agriculture, Food, and Natural Resources",1.0,"CTE – Animal Science","9-10","",{"p":["Animal Science","Welding & Trades"],"gc":1}],
   ["smalanimmana","Small Animal Management",1,"CTE – Animal Science","10-10","",{"p":"Animal Science","gc":1}],
   ["equiscie","Equine Science",1,"CTE – Animal Science","10-10","",{"p":"Animal Science","gc":1}],
@@ -214,4 +215,4 @@ const PATHWAYS = {"Animal Science":"BI","Welding & Trades":"BI","Plant Science":
 const SUMMER_MIN = {};
 const SUMMER_PRE = {};
 const SUMMER_IDS = new Set();
-const SEARCH_WORDS = {"apcsp":"coding programming computers","apcsa":"coding programming java","cs3":"coding programming","videgamedesi":"games","robo1":"robots","culiarts":"cooking chef","mediterm":"doctor nurse medicine","lawenfo1":"police","grapdesiillu1":"art design","audivideprod1":"film video","aphug":"geography","lfw":"gym","athletics":"sports"};
+const SEARCH_WORDS = {"apcsp":"coding programming computers","apcsa":"coding programming java","cs3":"coding programming","videgamedesi":"games","robo1":"robots","culiarts":"cooking chef","mediterm":"doctor nurse medicine","lawenfo1":"police","grapdesiillu1":"art design","audivideprod1":"film video","aphug":"geography","lfw":"gym","athletics":"sports","latearr":"late arrival early release"};

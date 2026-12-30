@@ -656,7 +656,7 @@
     <div class="chat-foot">AI answers can be wrong; confirm with your counselor. Uses your Publik account.</div>
   </aside>
 </main>
-<p class="disclaimer">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog. Your plan saves automatically in this browser.</p>
+<p class="disclaimer"><span id="basis">Based on the Frisco ISD 2026–2027 and 2027–2028 High School Academic Guides. Course availability varies by campus and the guide may change until January 2027. This is a planning tool; confirm your plan with your school counselor and the official FISD Course Catalog.</span> Your plan saves automatically in this browser.</p>
 
 <!-- Guide (sidecar): opened from the Guide button; no overlay, so the plan stays usable. Tabs: Next step (coach), Ideas (interests) -->
 <section id="guide" class="guide" aria-label="Pathfinder" inert>
@@ -784,7 +784,7 @@
           <button type="button" class="wint" role="radio" aria-checked="false" data-gt="no">No</button>
           <button type="button" class="wint" role="radio" aria-checked="false" data-gt="">Not sure</button>
         </div>
-        <div class="hint">GT courses (like GT Humanities) are suggested only for GT students.</div>
+        <div class="hint" id="wGtHint">GT courses (like GT Humanities) are suggested only for GT students.</div>
       </div>
       <div class="wforkid" id="wForKid" hidden></div>
     </fieldset>
@@ -794,7 +794,7 @@
         <div class="wq">
           <label for="wIsd">School district</label>
           <select id="wIsd"><option value="FISD">Frisco ISD</option></select>
-          <div class="hint">Only Frisco ISD for now.</div>
+          <div class="hint" id="wIsdHint">Each district uses its own course guide.</div>
         </div>
       </div>
       <div class="wq">
@@ -841,10 +841,9 @@
   </form>
 </section>
 
-<script src="courses.js?v=15"></script>
-<script src="interests.js?v=7"></script>
+<script src="districts/index.js?v=2"></script>
 <script src="import.js?v=8"></script>
 <script src="publik-report.js?v=1"></script>
-<script src="app.js?v=106"></script>
+<script src="app.js?v=110"></script>
 </body>
 </html>

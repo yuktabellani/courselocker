@@ -35,40 +35,29 @@ look-and-feel changes; test on a phone-size screen; keep WCAG 2.2 AA (axe-core) 
 - Summer school: one credit per session, core and electives on a fee basis. **No summer course list in the guide**.
 - Grade levels: the guide states grades for about 40% of courses (CTE mostly). Others use the usual sequence.
 
-## What's done (in this branch of work)
-1. `docs/districts/gcisd/extract.py`: pulls every course entry out of the guide's text
-   (`pdftotext -f 29 -l 181 <guide.pdf> courses.txt`) into `docs/districts/gcisd/courses-2026-27.json`
-   (405 entries: name, offering type, course number, semesters, credits, prerequisite, stated grades, page, section).
-   Known gaps: series entries ("Art Ceramics 1 – 3") and some odd credit lines come out without credits.
-2. `docs/districts/gcisd/build.py`: builds the app's GCISD data in the same format as FISD's:
-   - `public/gcisd/courses.js`: `COURSES` (205 rows: core courses listed by hand with the guide's exact names; CTE
-     courses from the program-of-study pages), `PATHWAYS` (23 CTE programs + fine arts → endorsement codes),
-     empty `SUMMER_MIN`/`SUMMER_PRE`/`SUMMER_IDS`, `SEARCH_WORDS`.
-   - `public/gcisd/interests.js`: `INTERESTS` for Pathfinder's Ideas tab, one pathway per CTE program, in the guide's
-     order. Checked: every id exists, every prerequisite tag exists.
-   Re-run: `python3 -I docs/districts/gcisd/build.py`. Don't edit the generated files by hand.
+## What's done (committed locally on `main`, not pushed yet: the owner approves pushes)
+1. **Data**: `docs/districts/gcisd/extract.py` pulls the guide's 405 course entries into `courses-2026-27.json`;
+   `docs/districts/gcisd/build.py` builds `public/districts/gcisd/courses.js` (206 courses) and `interests.js` (CTE
+   programs of study as pathways). Re-run: `python3 -I docs/districts/gcisd/build.py`.
+2. **District support, built to take more districts** (the owner plans to add more): every district difference lives in
+   the registry `public/districts/index.js` plus `public/districts/<dir>/`. FISD's data moved to
+   `public/districts/fisd/`. `app.js` has no district checks. How to add one: `docs/districts/README.md`.
+3. **Welcome page**: the School district menu lists every registry entry. Changing it saves the plan and reloads with
+   that district's catalog, keeping the answers. Parents' children can be in different districts.
+4. **AI assistant**: the page sends `isd`; `lib/knowledge.js` uses that district's catalog and `aiRules`;
+   `vercel.json` includes `public/districts/**` for `api/chat.js`.
+5. **Tested** (scripts in the session scratchpad; copies of the ideas are in docs/districts/README.md step 5):
+   GCISD end-to-end on computer and phone (≈45 checks each: menu, reload, requirements, picker, guide sample plan meets
+   every requirement with no warnings, GPA 4.0/5.0/6.0, Pathfinder, summer, chat, reload, Start over, parent with one
+   child in each district), Foundation plan, pasted-transcript import, axe (no violations), and a Frisco before/after
+   comparison (identical requirements, warnings, GPA, coach steps on 3 plans × 2 programs).
 
-## What's left (in order)
-1. **Load the right district.** Plan: each district's data files define the same globals (`COURSES`, `PATHWAYS`,
-   `SUMMER_*`, `SEARCH_WORDS`, `INTERESTS`) plus a `DISTRICT` rules object. A small first script
-   (`public/district.js`, so `api/page.js` still injects `window.HOSTED` before it) reads the plan's `isd`
-   (`HOSTED.plan.isd`, else localStorage) and `document.write`s the district's `courses.js` + `interests.js`
-   (FISD: `public/courses.js`, `public/interests.js`; GCISD: `public/gcisd/…`). `app/index.html` then loads
-   `import.js` and `app.js` as now. Choosing another district on the welcome page saves the plan (`saveNow`) and
-   reloads, keeping the welcome answers (save them into state first).
-2. **District rules in app.js** instead of FISD constants: `need()` (credits; no `tech` row for GCISD, electives 5/8,
-   social studies 4/3), the `tech` requirement row ("Local FISD requirement"), `gpaWeight()` (GCISD 4.0/5.0/6.0, DC 5.0),
-   every "FISD summer school" message, "(FISD guide)" in grade warnings, `CORE_GRADE`/`BUCKET_GRADE` (no `tech`),
-   the Foundation total text ("Foundation (25 credits)" → district total), `#wIsd` options.
-3. **AI assistant**: `lib/knowledge.js` reads `public/courses.js`/`interests.js` and an FISD rules summary. Give it a
-   district (send `state.isd` with `/api/chat`), read `public/gcisd/*.js` for GCISD, and write a GCISD rules summary
-   from the section above. `vercel.json` → `api/chat.js` `includeFiles` must include `public/gcisd/*.js`.
-4. **Wording**: landing page, README, privacy page and publik listing say "Frisco ISD" only. The welcome page hint
-   "Only Frisco ISD for now." must change.
-5. **Check in the browser** (phone + computer): a GCISD plan's requirement tracker, picker filters, Pathfinder steps
-   and Ideas, course import matching (import.js uses `CAT`), GPA badges (4.0/5.0/6.0), and the AP box. Run axe.
-6. Update the landing mock-up only if the plan screen's look changes (it shouldn't).
-7. Ask the owner before pushing; then update CLAUDE.md (districts section) and README.
+## What's left
+- Owner review of screenshots, then push.
+- Landing page, README intro, privacy page and the publik listing still say "Frisco ISD" only (owner's call on wording;
+  the cover image too).
+- Look for GCISD's 2027-28 guide from about January 2027 and its summer school course list.
+- Optional: GCISD's sample 4-year plans per endorsement could seed more Pathfinder ideas.
 
 ## Open questions for the owner
 - 2027-28 guide: not out yet; plan to refresh in spring 2027.

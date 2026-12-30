@@ -14,6 +14,6 @@ export async function POST(request) {
   if (text.length > 60_000) return withCookies(json({ error: { message: "That conversation is too long. Start a new one." } }, 413));
   let msg;
   try { msg = JSON.parse(text); } catch { msg = {}; }
-  const { status, body } = await chat(user.id, msg.messages, msg.plan);
+  const { status, body } = await chat(user.id, msg.messages, msg.plan, msg.isd);
   return withCookies(json(body, status));
 }

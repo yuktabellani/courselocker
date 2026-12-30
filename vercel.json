@@ -15,7 +15,7 @@
     },
     "api/chat.js": {
       "maxDuration": 60,
-      "includeFiles": "public/{courses,interests}.js"
+      "includeFiles": "public/districts/**"
     }
   }
 }
